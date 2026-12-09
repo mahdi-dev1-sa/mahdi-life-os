@@ -17,7 +17,7 @@ const playfair = Playfair_Display({
 export const metadata: Metadata = {
   title: 'Mahdi Life OS',
   description: 'مساحتك الخاصة للتركيز والإنجاز',
-  icons: { icon: '/icon-192.png', apple: '/apple-touch-icon.png' },
+  icons: { icon: '/icon-192.jpg', apple: '/apple-touch-icon.jpg' },
 };
 
 export const viewport: Viewport = {
