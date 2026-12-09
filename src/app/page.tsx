@@ -1364,68 +1364,16 @@ export default function HomePage() {
           </header>
 
           <section className="relative flex items-center justify-center pt-1 pb-1">
-            <div className="relative w-52 h-52 flex items-center justify-center">
-              <div
-                style={{
-                  background: `radial-gradient(circle, rgba(124,92,255,0.5) 0%, ${accent.hex}33 60%, transparent 75%)`,
-                }}
-                className="absolute inset-2 rounded-full blur-2xl animate-pulse"
-              />
-
-              <span
-                className="w-4 h-4 rounded-full bg-gradient-to-br from-purple-200 to-[#7c5cff] shadow-[0_0_14px_#7c5cff] absolute top-4 left-2 z-20 animate-bounce"
-                style={{ animationDuration: '3.2s' }}
-              />
-              <span
-                style={{ backgroundColor: accent.hex }}
-                className="w-3 h-3 rounded-full absolute top-2 right-5 z-20"
-              />
-              <span className="w-5 h-5 rounded-full bg-gradient-to-br from-fuchsia-300 to-[#6d4aff] shadow-[0_0_16px_#7c5cff] absolute bottom-7 right-1 z-20 animate-pulse" />
-              <span
-                style={{ backgroundColor: accent.hex }}
-                className="w-3.5 h-3.5 rounded-full absolute -bottom-2 right-4 z-20"
-              />
-
-              <div
-                style={{
-                  borderRadius: '44% 56% 62% 38% / 42% 46% 54% 58%',
-                }}
-                className={`relative w-44 h-44 p-[4px] bg-gradient-to-tr ${accent.ringGradient} shadow-[0_0_40px_rgba(124,92,255,0.55)] z-10 overflow-hidden transition-transform duration-500 hover:scale-[1.03]`}
-              >
-                <div
-                  style={{
-                    borderRadius: '44% 56% 62% 38% / 42% 46% 54% 58%',
-                  }}
-                  className="w-full h-full bg-[#090812] overflow-hidden relative flex items-center justify-center"
-                >
-                  {!avatarFailed ? (
-                    <img
-                      src={avatarSrc}
-                      alt="Mahdi"
-                      onError={() => {
-                        if (avatarSrc === '/avatar.jpg') setAvatarSrc('/avatar.png');
-                        else setAvatarFailed(true);
-                      }}
-                      className="w-full h-full object-cover object-top scale-105"
-                    />
-                  ) : (
-                    <span className="text-4xl font-bold text-[#c4b5fd]">M</span>
-                  )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#7c5cff]/25 via-transparent to-white/15 pointer-events-none" />
-                </div>
-              </div>
-
-              <div
-                className={`absolute bottom-5 ${
-                  isAr ? '-right-2' : '-left-3'
-                } z-30 px-3 py-1.5 rounded-2xl bg-[#18162b]/85 backdrop-blur-md border border-white/15 shadow-[0_8px_20px_rgba(0,0,0,0.6)] flex items-center gap-1.5`}
-              >
-                <span className="text-[11px] font-semibold text-slate-100 leading-tight">
-                  {isAr ? 'مطور ومبدع رقمي' : 'Digital Creator'}
-                </span>
-                <Sparkles className={`w-3.5 h-3.5 shrink-0 ${accent.textClass}`} />
-              </div>
-            </div>
+            <ProfileHero
+              src={avatarSrc}
+              failed={avatarFailed}
+              onError={() => {
+                if (avatarSrc === '/avatar.jpg') setAvatarSrc('/avatar.png');
+                else setAvatarFailed(true);
+              }}
+              label={isAr ? 'مطور ومبدع رقمي' : 'Digital Creator'}
+              badgeSide={isAr ? '-right-2' : '-left-3'}
+            />
 
             <div
               className={`absolute ${
