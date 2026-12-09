@@ -50,7 +50,7 @@ jobs:
 
       - name: App icon and splash
         run: |
-          RES=android/app/src/main/res
+          sudo apt-get update && sudo apt-get install -y imagemagick;RES=android/app/src/main/res
           for pair in mdpi:48:108 hdpi:72:162 xhdpi:96:216 xxhdpi:144:324 xxxhdpi:192:432; do
             IFS=: read -r d s f <<< "$pair"
             convert public/icon-512.jpg -resize ${s}x${s} $RES/mipmap-$d/ic_launcher.png
