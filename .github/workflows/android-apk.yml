@@ -1,0 +1,75 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths: ['.github/workflows/android-apk.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Static export of the web app
+        run: |
+          cat > next.config.ts <<'CFG'
+          import type { NextConfig } from "next";
+
+          const nextConfig: NextConfig = {
+            output: "export",
+            trailingSlash: true,
+            images: { unoptimized: true },
+            turbopack: {
+              rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } },
+            },
+          };
+
+          export default nextConfig;
+          CFG
+          rm -f src/app/manifest.ts
+          npm ci
+          npx next build
+
+      - name: Create Android project
+        run: |
+          npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          npx cap init "Life OS" com.mahdidev.lifeos --web-dir out
+          npx cap add android
+
+      - name: App icon and splash
+        run: |
+          RES=android/app/src/main/res
+          for pair in mdpi:48:108 hdpi:72:162 xhdpi:96:216 xxhdpi:144:324 xxxhdpi:192:432; do
+            IFS=: read -r d s f <<< "$pair"
+            convert public/icon-512.jpg -resize ${s}x${s} $RES/mipmap-$d/ic_launcher.png
+            cp $RES/mipmap-$d/ic_launcher.png $RES/mipmap-$d/ic_launcher_round.png
+            convert public/icon-512.jpg -resize $((f*66/100))x$((f*66/100)) -background white -gravity center -extent ${f}x${f} $RES/mipmap-$d/ic_launcher_foreground.png
+          done
+          for s in $RES/drawable*/splash.png; do
+            size=$(identify -format '%wx%h' "$s")
+            convert -size "$size" xc:'#07080d' "$s"
+          done
+
+      - name: Build APK
+        run: |
+          cd android
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../life-os.apk
+
+      - name: Publish download link
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create apk-${{ github.run_number }} life-os.apk --title "Life OS APK ${{ github.run_number }}" --notes "Android install file" --latest
