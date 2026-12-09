@@ -537,7 +537,7 @@ export default function HomePage() {
 
   const handleChangePin = (e: React.FormEvent) => {
     e.preventDefault();
-    const storedPin = localStorage.getItem('lifeos_pin') || '1234';
+    const storedPin = localStorage.getItem('lifeos_pin') || '2026';
 
     if (currentPinInput !== storedPin) {
       setPinFeedback({
