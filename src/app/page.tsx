@@ -50,6 +50,8 @@ import {
 } from 'lucide-react';
 import { getPrayerSummary, NextPrayerInfo } from '@/lib/prayer';
 import ProfileHero from './ProfileHero';
+import NoteReminder, { cancelNoteReminder } from './NoteReminder';
+import { useDaily } from './useDaily';
 
 type TimePeriod = 'day' | 'evening' | 'night';
 type Lang = 'ar' | 'en';
@@ -144,11 +146,7 @@ const DEFAULT_PRAYER_SETTINGS: PrayerSettingsMap = {
   'العشاء': { adhanOffset: 0, iqamahDelay: 15 },
 };
 
-const DEFAULT_TASKS: TaskItem[] = [
-  { id: '1', text: 'جلسة تركيز عميق على تطوير التطبيق', completed: true, category: 'focus' },
-  { id: '2', text: 'مراجعة أوقات الصلاة والأذكار', completed: true, category: 'journal' },
-  { id: '3', text: 'تمارين رياضية خفيفة لمدة 20 دقيقة', completed: false, category: 'move' },
-];
+const DEFAULT_TASKS: TaskItem[] = [];
 
 const PRAYER_NAMES_EN: Record<string, string> = {
   'الفجر': 'Fajr',
@@ -192,7 +190,6 @@ export default function HomePage() {
   const [activeAlert, setActiveAlert] = useState<{ title: string; subtitle: string } | null>(null);
 
   const [selectedMood, setSelectedMood] = useState<number>(3);
-  const [dailyProgress, setDailyProgress] = useState<number>(68);
 
   const [activeTab, setActiveTab] = useState<'home' | 'discover' | 'progress' | 'profile'>('home');
 
@@ -203,7 +200,7 @@ export default function HomePage() {
   const [newNoteText, setNewNoteText] = useState('');
   const [focusSeconds, setFocusSeconds] = useState(25 * 60);
   const [isTimerRunning, setIsTimerRunning] = useState(false);
-  const [focusSessionsCount, setFocusSessionsCount] = useState(2);
+  const [focusSessionsCount, setFocusSessionsCount] = useState(0);
 
   // نافذة تغيير رمز PIN
   const [showPinModal, setShowPinModal] = useState(false);
@@ -304,9 +301,6 @@ export default function HomePage() {
     const savedAlarm = localStorage.getItem('lifeos_prayer_alarm');
     if (savedAlarm !== null) setAlarmEnabled(savedAlarm === 'true');
 
-    const savedProgress = localStorage.getItem('lifeos_progress');
-    if (savedProgress !== null) setDailyProgress(Number(savedProgress));
-
     const savedSessions = localStorage.getItem('lifeos_sessions');
     if (savedSessions !== null) setFocusSessionsCount(Number(savedSessions));
 
@@ -340,21 +334,24 @@ export default function HomePage() {
 
   useEffect(() => {
     if (!isTimerRunning) return;
+    // نحسب من ساعة الهاتف حتى لا يتأخر المؤقت في الخلفية
+    const end = Date.now() + focusSeconds * 1000;
     const interval = setInterval(() => {
-      setFocusSeconds((prev) => {
-        if (prev <= 1) {
-          setIsTimerRunning(false);
-          const nextSessions = focusSessionsCount + 1;
-          setFocusSessionsCount(nextSessions);
-          localStorage.setItem('lifeos_sessions', String(nextSessions));
-          incrementProgress(12);
-          return 25 * 60;
-        }
-        return prev - 1;
+      const left = Math.max(0, Math.round((end - Date.now()) / 1000));
+      if (left > 0) {
+        setFocusSeconds(left);
+        return;
+      }
+      clearInterval(interval);
+      setIsTimerRunning(false);
+      setFocusSeconds(25 * 60);
+      setFocusSessionsCount((count) => {
+        localStorage.setItem('lifeos_sessions', String(count + 1));
+        return count + 1;
       });
     }, 1000);
     return () => clearInterval(interval);
-  }, [isTimerRunning, focusSessionsCount]);
+  }, [isTimerRunning]);
 
   useEffect(() => {
     if (!authorized) return;
@@ -473,13 +470,12 @@ export default function HomePage() {
     if (!next) stopAdhanAudio();
   };
 
-  const incrementProgress = (amount = 8) => {
-    setDailyProgress((prev) => {
-      const next = Math.min(100, prev + amount);
-      localStorage.setItem('lifeos_progress', String(next));
-      return next;
-    });
-  };
+  const { dailyProgress, weeklyStats, average, streak } = useDaily(
+    authorized,
+    tasks,
+    setTasks,
+    setFocusSessionsCount
+  );
 
   const handleAddTask = (e: React.FormEvent) => {
     e.preventDefault();
@@ -498,7 +494,6 @@ export default function HomePage() {
     const updated = tasks.map((t) => {
       if (t.id === id) {
         const nextDone = !t.completed;
-        if (nextDone) incrementProgress(6);
         return { ...t, completed: nextDone };
       }
       return t;
@@ -531,6 +526,7 @@ export default function HomePage() {
   };
 
   const deleteNote = (id: string) => {
+    cancelNoteReminder(id);
     const updated = notes.filter((n) => n.id !== id);
     setNotes(updated);
     localStorage.setItem('lifeos_notes', JSON.stringify(updated));
@@ -623,16 +619,6 @@ export default function HomePage() {
     .padStart(2, '0');
   const timerRemSeconds = (focusSeconds % 60).toString().padStart(2, '0');
   const completedTasksCount = tasks.filter((t) => t.completed).length;
-
-  const weeklyStats = [
-    { dayAr: 'سبت', dayEn: 'Sat', val: 72 },
-    { dayAr: 'أحد', dayEn: 'Sun', val: 85 },
-    { dayAr: 'إثنين', dayEn: 'Mon', val: 60 },
-    { dayAr: 'ثلاثاء', dayEn: 'Tue', val: dailyProgress },
-    { dayAr: 'أربعاء', dayEn: 'Wed', val: 78 },
-    { dayAr: 'خميس', dayEn: 'Thu', val: 90 },
-    { dayAr: 'جمعة', dayEn: 'Fri', val: 82 },
-  ];
 
   return (
     <div
@@ -780,7 +766,6 @@ export default function HomePage() {
                 <button
                   key={item.label}
                   onClick={() => {
-                    incrementProgress(5);
                     setActiveTab(item.tab);
                   }}
                   className="glass-card rounded-2xl py-3.5 px-2 flex flex-col items-center justify-center gap-2 hover:border-[#7c5cff]/50 hover:bg-[#7c5cff]/10 transition-all active:scale-95"
@@ -949,7 +934,7 @@ export default function HomePage() {
                 {isAr ? 'تركيزك اليوم' : "Today's Focus"}
               </h3>
               <button
-                onClick={() => incrementProgress(8)}
+                onClick={() => setActiveTab('discover')}
                 className="w-8 h-8 rounded-full bg-white/5 hover:bg-[#7c5cff]/25 border border-white/10 flex items-center justify-center text-slate-300 transition-colors"
               >
                 <Plus className="w-4 h-4" />
@@ -1182,6 +1167,7 @@ export default function HomePage() {
                     <span className="text-[10px] text-slate-500" dir="ltr">
                       {note.createdAt}
                     </span>
+                    <NoteReminder noteId={note.id} text={note.text} isAr={isAr} />
                   </div>
                   <button
                     onClick={() => deleteNote(note.id)}
@@ -1211,7 +1197,7 @@ export default function HomePage() {
             </div>
             <div className={`px-3 py-1.5 rounded-full border text-xs font-bold flex items-center gap-1 ${accent.badgeClass}`}>
               <Flame className="w-3.5 h-3.5" />
-              <span>{isAr ? '7 أيام' : '7 Days'}</span>
+              <span>{isAr ? `${streak} أيام متتالية` : `${streak} day streak`}</span>
             </div>
           </header>
 
@@ -1245,13 +1231,13 @@ export default function HomePage() {
                 {isAr ? 'النشاط الأسبوعي' : 'Weekly Activity'}
               </h3>
               <span className={`text-[11px] font-semibold ${accent.textClass}`}>
-                {isAr ? 'المتوسط: %79' : 'Avg: 79%'}
+                {isAr ? `المتوسط: %${average}` : `Avg: ${average}%`}
               </span>
             </div>
 
             <div className="grid grid-cols-7 gap-2 items-end h-36 pt-4">
               {weeklyStats.map((item, idx) => {
-                const isToday = idx === 3;
+                const isToday = idx === 6;
                 return (
                   <div key={item.dayEn} className="flex flex-col items-center gap-2 h-full justify-end">
                     <div className="w-full bg-[#0b0d14] rounded-full h-24 flex items-end p-0.5 overflow-hidden">
