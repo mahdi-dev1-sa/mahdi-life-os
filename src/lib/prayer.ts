@@ -55,7 +55,7 @@ export function getPrayerSummary(date: Date = new Date()): NextPrayerInfo {
   const formatT = (d: Date) =>
     d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
-  const prayersList: Prayer[] = [
+  const prayersList = [
     Prayer.Fajr,
     Prayer.Dhuhr,
     Prayer.Asr,
