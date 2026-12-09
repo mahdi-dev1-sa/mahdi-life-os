@@ -49,6 +49,7 @@ import {
   Palette,
 } from 'lucide-react';
 import { getPrayerSummary, NextPrayerInfo } from '@/lib/prayer';
+import ProfileHero from './ProfileHero';
 
 type TimePeriod = 'day' | 'evening' | 'night';
 type Lang = 'ar' | 'en';
