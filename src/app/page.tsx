@@ -50,6 +50,7 @@ import {
 } from 'lucide-react';
 import { getPrayerSummary, NextPrayerInfo } from '@/lib/prayer';
 import ProfileHero from './ProfileHero';
+import PrayerTimerCard from './PrayerTimerCard';
 import NoteReminder, { cancelNoteReminder } from './NoteReminder';
 import { schedulePrayerAlarms } from './prayerAlarms';
 import { useDaily } from './useDaily';
