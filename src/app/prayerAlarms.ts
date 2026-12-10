@@ -1,0 +1,88 @@
+import { Coordinates, PrayerTimes, Prayer } from 'adhan';
+import { getAlgeriaPrayerMethod } from '../lib/prayer';
+
+interface Notifications {
+  requestPermissions: () => Promise<{ display: string }>;
+  createChannel: (channel: unknown) => Promise<unknown>;
+  getPending: () => Promise<{ notifications: { id: number }[] }>;
+  schedule: (options: unknown) => Promise<unknown>;
+  cancel: (options: unknown) => Promise<unknown>;
+}
+
+type Settings = Record<string, { adhanOffset: number; iqamahDelay: number }>;
+
+const DAYS = 30;
+const BASE_ID = 1000000;
+const PRAYERS = [
+  { key: Prayer.Fajr, ar: 'الفجر', en: 'Fajr' },
+  { key: Prayer.Dhuhr, ar: 'الظهر', en: 'Dhuhr' },
+  { key: Prayer.Asr, ar: 'العصر', en: 'Asr' },
+  { key: Prayer.Maghrib, ar: 'المغرب', en: 'Maghrib' },
+  { key: Prayer.Isha, ar: 'العشاء', en: 'Isha' },
+];
+
+const getPlugin = () =>
+  (window as unknown as { Capacitor?: { Plugins?: { LocalNotifications?: Notifications } } }).Capacitor
+    ?.Plugins?.LocalNotifications;
+
+// يمنع تداخل جدولتين عند تغيير الإعدادات بسرعة
+let queue: Promise<boolean> = Promise.resolve(false);
+
+async function run(enabled: boolean, settings: Settings, isAr: boolean) {
+  const plugin = getPlugin();
+  if (!plugin) return false;
+
+  const pending = await plugin.getPending();
+  const old = pending.notifications.filter((n) => n.id >= BASE_ID && n.id < BASE_ID + 10000);
+  if (old.length) await plugin.cancel({ notifications: old.map((n) => ({ id: n.id })) });
+  if (!enabled) return false;
+
+  const permission = await plugin.requestPermissions();
+  if (permission.display !== 'granted') return false;
+
+  await plugin.createChannel({ id: 'adhan', name: 'الأذان', sound: 'adhan.mp3', importance: 5, visibility: 1 });
+  await plugin.createChannel({ id: 'iqamah', name: 'الإقامة', importance: 4, visibility: 1 });
+
+  const coords = new Coordinates(27.0167, 1.0167);
+  const now = Date.now();
+  const notifications: unknown[] = [];
+
+  for (let i = 0; i < DAYS; i++) {
+    const day = new Date();
+    day.setHours(12, 0, 0, 0);
+    day.setDate(day.getDate() + i);
+    const times = new PrayerTimes(coords, day, getAlgeriaPrayerMethod());
+    const dayId = BASE_ID + (Math.floor(day.getTime() / 86400000) % 1000) * 10;
+
+    PRAYERS.forEach((p, index) => {
+      const cfg = settings[p.ar] || { adhanOffset: 0, iqamahDelay: 15 };
+      const base = new Date(times.timeForPrayer(p.key)!);
+      base.setSeconds(0, 0);
+      const adhanAt = base.getTime() + cfg.adhanOffset * 60000;
+      const iqamahAt = adhanAt + cfg.iqamahDelay * 60000;
+      const name = isAr ? p.ar : p.en;
+
+      const add = (kind: number, at: number, channelId: string, title: string) => {
+        if (at <= now) return;
+        notifications.push({
+          id: dayId + index * 2 + kind,
+          channelId,
+          title,
+          body: isAr ? 'تيمقتن' : 'Timokten',
+          schedule: { at: new Date(at).toISOString(), allowWhileIdle: true },
+        });
+      };
+      add(0, adhanAt, 'adhan', isAr ? `حان الآن أذان ${name}` : `${name} Adhan`);
+      add(1, iqamahAt, 'iqamah', isAr ? `إقامة صلاة ${name}` : `${name} Iqamah`);
+    });
+  }
+
+  await plugin.schedule({ notifications });
+  return true;
+}
+
+// تعيد true إذا تكفّل نظام الهاتف بالأذان
+export function schedulePrayerAlarms(enabled: boolean, settings: Settings, isAr: boolean) {
+  queue = queue.then(() => run(enabled, settings, isAr)).catch(() => false);
+  return queue;
+}

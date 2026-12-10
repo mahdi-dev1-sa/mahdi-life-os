@@ -51,6 +51,7 @@ import {
 import { getPrayerSummary, NextPrayerInfo } from '@/lib/prayer';
 import ProfileHero from './ProfileHero';
 import NoteReminder, { cancelNoteReminder } from './NoteReminder';
+import { schedulePrayerAlarms } from './prayerAlarms';
 import { useDaily } from './useDaily';
 
 type TimePeriod = 'day' | 'evening' | 'night';
@@ -217,6 +218,7 @@ export default function HomePage() {
 
   const lastTriggeredRef = useRef<string>('');
   const adhanAudioRef = useRef<HTMLAudioElement | null>(null);
+  const nativeAdhanRef = useRef(false);
 
   const isAr = lang === 'ar';
   const accent = SECONDARY_ACCENTS[secondaryAccent];
@@ -279,7 +281,8 @@ export default function HomePage() {
 
   const triggerAlert = (title: string, subtitle: string, isIqamah = false) => {
     setActiveAlert({ title, subtitle });
-    playAdhanAudio(isIqamah);
+    // في تطبيق الهاتف يأتي الصوت من الإشعار، فلا نكرره
+    if (!nativeAdhanRef.current) playAdhanAudio(isIqamah);
   };
 
   useEffect(() => {
@@ -434,6 +437,13 @@ export default function HomePage() {
     updateTimeAndPrayers();
     const timer = setInterval(updateTimeAndPrayers, 5000);
     return () => clearInterval(timer);
+  }, [authorized, alarmEnabled, prayerSettings, lang]);
+
+  useEffect(() => {
+    if (!authorized) return;
+    schedulePrayerAlarms(alarmEnabled, prayerSettings, lang === 'ar').then((ok) => {
+      nativeAdhanRef.current = ok;
+    });
   }, [authorized, alarmEnabled, prayerSettings, lang]);
 
   const updateSinglePrayerSetting = (
