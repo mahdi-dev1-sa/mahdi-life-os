@@ -790,83 +790,17 @@ export default function HomePage() {
 
           {prayerInfo && (
             <section className="rounded-3xl p-4 mb-5 relative overflow-hidden bg-[#131122]/90 border border-[#7c5cff]/50 shadow-[0_0_25px_rgba(124,92,255,0.22)]">
-              <div className="flex items-center justify-between mb-3">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-white">
-                    <Moon className={`w-3.5 h-3.5 ${accent.textClass}`} />
-                    <span>{isAr ? 'الصلاة القادمة' : 'Next Prayer'}</span>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-base font-bold text-slate-100">
-                      {nextPrayerDisplayName} {nextAdhanAdjusted}
-                    </span>
-                    <span
-                      className={`text-[11px] px-2.5 py-0.5 rounded-full border ${accent.badgeClass}`}
-                    >
-                      {isAr
-                        ? `الإقامة ${nextIqamahTime} (${nextCfg.iqamahDelay} د)`
-                        : `Iqamah ${nextIqamahTime} (${nextCfg.iqamahDelay}m)`}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  <button
-                    onClick={() => setShowPrayerEditor(!showPrayerEditor)}
-                    className={`w-9 h-9 rounded-full border flex items-center justify-center transition-all ${
-                      showPrayerEditor
-                        ? 'bg-[#7c5cff] border-[#9d85ff] text-white'
-                        : 'bg-white/5 border-white/10 text-slate-300 hover:text-white'
-                    }`}
-                  >
-                    <SlidersHorizontal className="w-4 h-4" />
-                  </button>
-
-                  <button
-                    onClick={() =>
-                      triggerAlert(
-                        isAr ? `معاينة أذان ${nextPrayerDisplayName}` : `${nextPrayerDisplayName} Adhan Preview`,
-                        `Adhan ${nextAdhanAdjusted} • Iqamah ${nextIqamahTime}`
-                      )
-                    }
-                    className="w-9 h-9 rounded-full bg-white/5 hover:bg-[#7c5cff]/25 border border-white/10 text-slate-300 hover:text-white flex items-center justify-center transition-all"
-                  >
-                    <Volume2 className="w-4 h-4" />
-                  </button>
-
-                  <button
-                    onClick={toggleAlarm}
-                    className={`w-10 h-10 rounded-full flex items-center justify-center border transition-all ${
-                      alarmEnabled
-                        ? 'bg-[#7c5cff]/25 border-[#7c5cff]/60 text-white shadow-[0_0_15px_rgba(124,92,255,0.4)]'
-                        : 'bg-slate-900/70 border-slate-800 text-slate-500'
-                    }`}
-                  >
-                    {alarmEnabled ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-5 gap-1.5 text-center pt-1">
-                {prayerInfo.allToday.map((p) => {
-                  const cfg = prayerSettings[p.nameAr] || { adhanOffset: 0, iqamahDelay: 15 };
-                  const adjusted = addMinutesToTime(p.time, cfg.adhanOffset);
-                  const pLabel = isAr ? p.nameAr : PRAYER_NAMES_EN[p.nameAr] || p.nameAr;
-                  return (
-                    <div
-                      key={p.nameAr}
-                      className={`py-1.5 px-1 rounded-full text-[10px] transition-all ${
-                        p.isNext
-                          ? 'bg-[#7c5cff]/30 border border-[#9d85ff] text-white font-bold shadow-[0_0_12px_rgba(124,92,255,0.35)]'
-                          : 'bg-[#0b0a14]/80 border border-slate-800/80 text-slate-400'
-                      }`}
-                    >
-                      {pLabel} <span dir="ltr">{adjusted}</span>
-                    </div>
-                  );
-                })}
-              </div>
+              <PrayerTimerCard
+                isAr={isAr}
+                settings={prayerSettings}
+                names={PRAYER_NAMES_EN}
+                alarmEnabled={alarmEnabled}
+                showEditor={showPrayerEditor}
+                onAdjust={updateSinglePrayerSetting}
+                onToggleAlarm={toggleAlarm}
+                onToggleEditor={() => setShowPrayerEditor(!showPrayerEditor)}
+                onPreview={(title, subtitle) => triggerAlert(title, subtitle)}
+              />
 
               {showPrayerEditor && (
                 <div className="mt-4 pt-3 border-t border-slate-800 space-y-2.5">
