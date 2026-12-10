@@ -57,6 +57,7 @@ jobs:
             cp $RES/mipmap-$d/ic_launcher.png $RES/mipmap-$d/ic_launcher_round.png
             convert public/icon-512.jpg -resize $((f*66/100))x$((f*66/100)) -background white -gravity center -extent ${f}x${f} $RES/mipmap-$d/ic_launcher_foreground.png
           done
+          mkdir -p $RES/raw && cp public/adhan.mp3 $RES/raw/adhan.mp3
           for s in $RES/drawable*/splash.png; do
             size=$(identify -format '%wx%h' "$s")
             convert -size "$size" xc:'#07080d' "$s"
