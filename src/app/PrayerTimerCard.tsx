@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Bell, BellOff, Minus, Moon, Plus, SlidersHorizontal, Volume2 } from 'lucide-react';
+import { Bell, BellOff, Moon, SlidersHorizontal, Volume2 } from 'lucide-react';
 import { getPrayerSummary } from '@/lib/prayer';
 
 export interface PrayerCfg {
@@ -9,15 +9,13 @@ export interface PrayerCfg {
   iqamahDelay: number;
 }
 
-type Field = 'adhanOffset' | 'iqamahDelay';
-
 interface Props {
   isAr: boolean;
   settings: Record<string, PrayerCfg>;
   names: Record<string, string>;
   alarmEnabled: boolean;
   showEditor: boolean;
-  onAdjust: (prayer: string, field: Field, delta: number) => void;
+  onAdjust?: (prayer: string, field: 'adhanOffset' | 'iqamahDelay', delta: number) => void;
   onToggleAlarm: () => void;
   onToggleEditor: () => void;
   onPreview: (title: string, subtitle: string) => void;
@@ -25,7 +23,6 @@ interface Props {
 
 const DEFAULT_CFG: PrayerCfg = { adhanOffset: 0, iqamahDelay: 15 };
 const LIME = '#a3e635';
-const VIOLET = '#b9a6ff';
 
 const toMin = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number);
@@ -45,65 +42,12 @@ interface Slot {
   iqama: number;
 }
 
-function AnalogClock({ min, color, glow, isAr }: { min: number; color: string; glow: boolean; isAr: boolean }) {
-  const m = ((min % 1440) + 1440) % 1440;
-  const hourDeg = ((m % 720) / 720) * 360;
-  const minDeg = (m % 60) * 6;
-  const digits = isAr ? ['١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩', '١٠', '١١', '١٢'] : ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
-
-  return (
-    <svg
-      viewBox="0 0 100 100"
-      className="w-full h-full"
-      style={glow ? { filter: `drop-shadow(0 0 7px ${color}66)` } : undefined}
-    >
-      <circle cx="50" cy="50" r="48" fill="#0d0b1a" stroke={color} strokeOpacity={glow ? 0.9 : 0.4} strokeWidth="2" />
-      {Array.from({ length: 60 }).map((_, i) => {
-        const long = i % 5 === 0;
-        return (
-          <line
-            key={i}
-            x1="50"
-            y1="4"
-            x2="50"
-            y2={long ? 11 : 7}
-            stroke={color}
-            strokeWidth={long ? 2 : 0.8}
-            strokeOpacity={long ? 1 : 0.5}
-            transform={`rotate(${i * 6} 50 50)`}
-          />
-        );
-      })}
-      {digits.map((d, i) => {
-        const a = ((i + 1) * 30 * Math.PI) / 180;
-        return (
-          <text
-            key={i}
-            x={50 + 31 * Math.sin(a)}
-            y={50 - 31 * Math.cos(a) + 2.5}
-            textAnchor="middle"
-            fontSize="7"
-            fill="#e2e8f0"
-            fillOpacity="0.85"
-          >
-            {d}
-          </text>
-        );
-      })}
-      <line x1="50" y1="50" x2="50" y2="29" stroke={color} strokeWidth="4" strokeLinecap="round" transform={`rotate(${hourDeg} 50 50)`} />
-      <line x1="50" y1="50" x2="50" y2="17" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" transform={`rotate(${minDeg} 50 50)`} />
-      <circle cx="50" cy="50" r="3.5" fill={color} />
-    </svg>
-  );
-}
-
 export default function PrayerTimerCard({
   isAr,
   settings,
   names,
   alarmEnabled,
   showEditor,
-  onAdjust,
   onToggleAlarm,
   onToggleEditor,
   onPreview,
@@ -160,7 +104,7 @@ export default function PrayerTimerCard({
 
   const countdownBadge = (
     <span
-      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap"
+      className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap"
       style={{ backgroundColor: LIME, color: '#10210a' }}
     >
       {isAr ? 'متبقي:' : 'Left:'} <span dir="ltr">{remainText}</span>
@@ -168,50 +112,9 @@ export default function PrayerTimerCard({
   );
 
   const mutedPill = (text: string) => (
-    <span className="inline-flex px-2.5 py-1 rounded-full text-[11px] whitespace-nowrap bg-white/10 text-slate-300 border border-white/10">
+    <span className="inline-flex px-3 py-1 rounded-full text-xs whitespace-nowrap bg-white/10 text-slate-300 border border-white/10">
       {text}
     </span>
-  );
-
-  const adjustBtn = (pos: string, onClick: () => void, plus: boolean, color: string) => (
-    <button
-      onClick={onClick}
-      aria-label={plus ? '+1' : '-1'}
-      className={`absolute ${pos} w-6 h-6 rounded-full flex items-center justify-center bg-[#1b1830] border border-white/15 active:scale-90 transition-transform`}
-      style={{ color }}
-    >
-      {plus ? <Plus className="w-3.5 h-3.5" /> : <Minus className="w-3.5 h-3.5" />}
-    </button>
-  );
-
-  const adhanCol = (
-    <div className="flex items-center gap-2 min-w-0">
-      <div className="flex flex-col items-start gap-1.5 min-w-0">
-        <span className="text-xs text-slate-300">{isAr ? 'الأذان' : 'Adhan'}</span>
-        <span className="text-2xl font-extrabold text-white leading-none" dir="ltr">{adhanStr}</span>
-        {phase === 'adhan' ? countdownBadge : mutedPill(isAr ? `أذان ${slotLabel}` : `${slotLabel} Adhan`)}
-      </div>
-      <div className="relative w-[76px] h-[76px] shrink-0">
-        <AnalogClock min={slot.adhan} color={VIOLET} glow={phase === 'adhan'} isAr={isAr} />
-        {adjustBtn('-top-1.5 -left-1.5', () => onAdjust(slot!.nameAr, 'adhanOffset', 1), true, VIOLET)}
-        {adjustBtn('-bottom-1.5 -left-1.5', () => onAdjust(slot!.nameAr, 'adhanOffset', -1), false, VIOLET)}
-      </div>
-    </div>
-  );
-
-  const iqamaCol = (
-    <div className="flex items-center gap-2 min-w-0">
-      <div className="flex flex-col items-start gap-1.5 min-w-0">
-        <span className="text-xs text-slate-300">{isAr ? 'الإقامة' : 'Iqamah'}</span>
-        <span className="text-2xl font-extrabold text-white leading-none" dir="ltr">{iqamaStr}</span>
-        {phase === 'iqama' ? countdownBadge : mutedPill(isAr ? `إقامة ${slotLabel}` : `${slotLabel} Iqamah`)}
-      </div>
-      <div className="relative w-[76px] h-[76px] shrink-0">
-        <AnalogClock min={slot.iqama} color={LIME} glow={phase === 'iqama'} isAr={isAr} />
-        {adjustBtn('-top-1.5 -left-1.5', () => onAdjust(slot!.nameAr, 'iqamahDelay', 1), true, LIME)}
-        {adjustBtn('-bottom-1.5 -left-1.5', () => onAdjust(slot!.nameAr, 'iqamahDelay', -1), false, LIME)}
-      </div>
-    </div>
   );
 
   return (
@@ -258,10 +161,20 @@ export default function PrayerTimerCard({
         </div>
       </div>
 
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 mb-4">
-        {adhanCol}
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 mb-4">
+        <div className="flex flex-col items-start gap-2">
+          <span className="text-xs text-slate-300">{isAr ? 'الأذان' : 'Adhan'}</span>
+          <span className="text-3xl font-extrabold text-white leading-none" dir="ltr">{adhanStr}</span>
+          {phase === 'adhan' ? countdownBadge : mutedPill(isAr ? `أذان ${slotLabel}` : `${slotLabel} Adhan`)}
+        </div>
+
         <div className="w-px self-stretch bg-white/10" />
-        {iqamaCol}
+
+        <div className="flex flex-col items-start gap-2">
+          <span className="text-xs text-slate-300">{isAr ? 'الإقامة' : 'Iqamah'}</span>
+          <span className="text-3xl font-extrabold text-white leading-none" dir="ltr">{iqamaStr}</span>
+          {phase === 'iqama' ? countdownBadge : mutedPill(isAr ? `إقامة ${slotLabel}` : `${slotLabel} Iqamah`)}
+        </div>
       </div>
 
       <div className="grid grid-cols-5 gap-1.5 text-center">
