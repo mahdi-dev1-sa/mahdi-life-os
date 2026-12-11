@@ -82,7 +82,11 @@ async function run(enabled: boolean, settings: Settings, isAr: boolean) {
 }
 
 // تعيد true إذا تكفّل نظام الهاتف بالأذان
+// وضع تشخيصي مؤقت: يوقف إشعارات النظام لمعرفة هل هي سبب توقف التطبيق
+const SAFE_MODE = true;
+
 export function schedulePrayerAlarms(enabled: boolean, settings: Settings, isAr: boolean) {
+  if (SAFE_MODE) return Promise.resolve(false);
   queue = queue.then(() => run(enabled, settings, isAr)).catch(() => false);
   return queue;
 }
