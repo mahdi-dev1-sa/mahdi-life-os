@@ -287,7 +287,7 @@ export default function HomePage() {
   };
 
   useEffect(() => {
-    const isAuth = localStorage.getItem('lifeos_authenticated');
+    const isAuth = sessionStorage.getItem('lifeos_authenticated');
     if (isAuth !== 'true') {
       router.replace('/login');
       return;
