@@ -90,3 +90,61 @@ export function schedulePrayerAlarms(enabled: boolean, settings: Settings, isAr:
   queue = queue.then(() => run(enabled, settings, isAr)).catch(() => false);
   return queue;
 }
+
+export type TestKind = 'check' | 'clear' | 'plain' | 'adhan';
+
+// اختبار خطوة خطوة: تعيد نصاً يبيّن أين توقفت العملية إن فشلت
+export async function testNativeAlarm(kind: TestKind, isAr: boolean): Promise<string> {
+  const plugin = getPlugin();
+  if (!plugin) {
+    return isAr ? 'إضافة الإشعارات غير متاحة (لست داخل تطبيق الهاتف)' : 'Notifications plugin unavailable';
+  }
+
+  let step = 'permissions';
+  try {
+    const permission = await plugin.requestPermissions();
+    if (permission.display !== 'granted') {
+      return isAr ? 'إذن الإشعارات مرفوض: فعّله من إعدادات الهاتف' : 'Notification permission denied';
+    }
+
+    step = 'pending';
+    const pending = await plugin.getPending();
+    const mine = pending.notifications.filter((n) => n.id >= BASE_ID && n.id < BASE_ID + 10000);
+
+    if (kind === 'check') {
+      return isAr
+        ? `الإذن ممنوح. الإشعارات المجدولة في الهاتف: ${mine.length}`
+        : `Permission granted. Pending notifications: ${mine.length}`;
+    }
+
+    if (kind === 'clear') {
+      step = 'cancel';
+      if (mine.length) await plugin.cancel({ notifications: mine.map((n) => ({ id: n.id })) });
+      return isAr ? `تم حذف ${mine.length} إشعار مجدول` : `Cleared ${mine.length} pending notifications`;
+    }
+
+    step = 'channel';
+    const channelId = kind === 'adhan' ? 'adhan' : 'test_plain';
+    if (kind === 'adhan') {
+      await plugin.createChannel({ id: 'adhan', name: 'الأذان', sound: 'adhan.mp3', importance: 5, visibility: 1 });
+    } else {
+      await plugin.createChannel({ id: 'test_plain', name: 'اختبار', importance: 5, visibility: 1 });
+    }
+
+    step = 'schedule';
+    await plugin.schedule({
+      notifications: [
+        {
+          id: BASE_ID + 9990 + (kind === 'adhan' ? 1 : 0),
+          channelId,
+          title: isAr ? 'اختبار الأذان' : 'Adhan test',
+          body: kind === 'adhan' ? (isAr ? 'بصوت الأذان' : 'With adhan sound') : (isAr ? 'بصوت الهاتف العادي' : 'With default sound'),
+          schedule: { at: new Date(Date.now() + 60000).toISOString(), allowWhileIdle: true },
+        },
+      ],
+    });
+    return isAr ? 'تمت الجدولة. أغلق التطبيق وانتظر دقيقة.' : 'Scheduled. Close the app and wait a minute.';
+  } catch (e) {
+    return `ERR @ ${step}: ${e instanceof Error ? e.message : String(e)}`;
+  }
+}
