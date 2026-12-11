@@ -54,7 +54,7 @@ export default function LoginPage() {
 
   const completeLogin = () => {
     setSuccess(true);
-    localStorage.setItem('lifeos_authenticated', 'true');
+    sessionStorage.setItem('lifeos_authenticated', 'true');
     setTimeout(() => {
       router.push('/');
     }, 450);
