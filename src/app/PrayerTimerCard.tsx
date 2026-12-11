@@ -198,6 +198,43 @@ export default function PrayerTimerCard({
           );
         })}
       </div>
+
+      {showEditor && (
+        <div className="mt-4 pt-3 border-t border-white/10 space-y-2">
+          <div className="text-[11px] text-slate-400">
+            {isAr ? 'اختبار إشعارات الأذان خارج التطبيق (تجريبي)' : 'Native adhan notification tests (experimental)'}
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {(
+              [
+                ['check', isAr ? '1) فحص الإشعارات' : '1) Check'],
+                ['clear', isAr ? '2) حذف المجدول القديم' : '2) Clear old'],
+                ['plain', isAr ? '3) اختبار بصوت عادي' : '3) Plain sound'],
+                ['adhan', isAr ? '4) اختبار بصوت الأذان' : '4) Adhan sound'],
+              ] as [TestKind, string][]
+            ).map(([kind, text]) => (
+              <button
+                key={kind}
+                disabled={testBusy}
+                onClick={async () => {
+                  setTestBusy(true);
+                  setTestMsg(isAr ? 'جارٍ التنفيذ...' : 'Running...');
+                  setTestMsg(await testNativeAlarm(kind, isAr));
+                  setTestBusy(false);
+                }}
+                className="py-2 px-2 rounded-xl text-xs bg-white/10 border border-white/15 text-slate-100 active:scale-95 disabled:opacity-50"
+              >
+                {text}
+              </button>
+            ))}
+          </div>
+          {testMsg && (
+            <div className="text-[11px] text-slate-200 break-words" dir="auto">
+              {testMsg}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
