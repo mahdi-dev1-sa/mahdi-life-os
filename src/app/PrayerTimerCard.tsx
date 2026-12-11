@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { Bell, BellOff, Moon, SlidersHorizontal, Volume2 } from 'lucide-react';
 import { getPrayerSummary } from '@/lib/prayer';
+import { testNativeAlarm, TestKind } from './prayerAlarms';
 
 export interface PrayerCfg {
   adhanOffset: number;
