@@ -54,6 +54,8 @@ export default function PrayerTimerCard({
   onPreview,
 }: Props) {
   const [now, setNow] = useState<Date | null>(null);
+  const [testMsg, setTestMsg] = useState('');
+  const [testBusy, setTestBusy] = useState(false);
 
   // تحديث كل ثانية ليعمل العدّاد طوال اليوم
   useEffect(() => {
