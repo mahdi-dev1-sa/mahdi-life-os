@@ -470,6 +470,7 @@ export default function HomePage() {
 
   const handleLock = () => {
     stopAdhanAudio();
+    sessionStorage.removeItem('lifeos_authenticated');
     localStorage.removeItem('lifeos_authenticated');
     router.push('/login');
   };
