@@ -52,6 +52,10 @@ export default function LoginPage() {
   const [success, setSuccess] = useState<boolean>(false);
   const [biometricSupported, setBiometricSupported] = useState<boolean>(false);
   const [showIntro, setShowIntro] = useState<boolean>(true);
+  // البصمة هي الأساس، والرمز خيار جانبي 'checking' ثم 'yes' أو 'no'
+  const [bioState, setBioState] = useState<'checking' | 'yes' | 'no'>('checking');
+  const [showPin, setShowPin] = useState<boolean>(false);
+  const autoTriedRef = useRef<boolean>(false);
 
   // الافتتاحية تظهر عند فتح التطبيق فقط، لا عند الضغط على زر القفل
   useEffect(() => {
