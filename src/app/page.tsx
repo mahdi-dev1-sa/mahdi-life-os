@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import FocusOrbit from './FocusOrbit';
+import TaskCards from './TaskCards';
 import { useRouter } from 'next/navigation';
 import {
   Lock,
@@ -912,135 +914,30 @@ export default function HomePage() {
             </span>
           </header>
 
-          <section className="rounded-3xl p-5 bg-[#131122]/95 border border-[#7c5cff]/45 shadow-[0_0_30px_rgba(124,92,255,0.22)] text-center space-y-4">
-            <div className="flex items-center justify-between text-xs text-slate-300">
-              <span className="flex items-center gap-1.5 font-semibold text-[#c4b5fd]">
-                <Timer className={`w-4 h-4 ${accent.textClass}`} />
-                <span>{isAr ? 'جلسة تركيز عميق' : 'Deep Focus Session'}</span>
-              </span>
-              <span className="px-2.5 py-0.5 rounded-full bg-white/5 text-[11px] text-slate-300">
-                {isAr ? `${focusSessionsCount} جلسات اليوم` : `${focusSessionsCount} sessions today`}
-              </span>
-            </div>
+          <FocusOrbit
+            seconds={focusSeconds}
+            totalSeconds={25 * 60}
+            running={isTimerRunning}
+            sessions={focusSessionsCount}
+            isAr={isAr}
+            accentHex={accent.hex}
+            onToggle={() => setIsTimerRunning(!isTimerRunning)}
+            onReset={() => {
+              setIsTimerRunning(false);
+              setFocusSeconds(25 * 60);
+            }}
+          />
 
-            <div className="py-2">
-              <div
-                dir="ltr"
-                className="text-5xl font-extrabold tracking-wider text-white font-mono drop-shadow-[0_0_20px_rgba(124,92,255,0.5)]"
-              >
-                {timerMinutes}:{timerRemSeconds}
-              </div>
-              <p className="text-[11px] text-slate-400 mt-1">
-                {isTimerRunning
-                  ? isAr
-                    ? 'جاري التركيز... أبقِ ذهنك صافياً'
-                    : 'Focusing... keep your mind clear'
-                  : isAr
-                  ? 'اضغط تشغيل لبدء 25 دقيقة من التركيز'
-                  : 'Press start for 25 mins of focus'}
-              </p>
-            </div>
-
-            <div className="flex items-center justify-center gap-3">
-              <button
-                onClick={() => setIsTimerRunning(!isTimerRunning)}
-                className="px-6 py-2.5 rounded-full bg-gradient-to-r from-[#8b6eff] to-[#6d4aff] text-white text-xs font-bold shadow-[0_0_20px_rgba(124,92,255,0.45)] flex items-center gap-2 active:scale-95 transition-transform"
-              >
-                {isTimerRunning ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-                <span>
-                  {isTimerRunning
-                    ? isAr
-                      ? 'إيقاف مؤقت'
-                      : 'Pause'
-                    : isAr
-                    ? 'بدء الجلسة'
-                    : 'Start Focus'}
-                </span>
-              </button>
-
-              <button
-                onClick={() => {
-                  setIsTimerRunning(false);
-                  setFocusSeconds(25 * 60);
-                }}
-                aria-label="Reset timer"
-                className="w-10 h-10 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 text-slate-300 flex items-center justify-center transition-colors"
-              >
-                <RotateCcw className="w-4 h-4" />
-              </button>
-            </div>
-          </section>
-
-          <section className="glass-card rounded-3xl p-5 space-y-4">
-            <div className="flex items-center gap-2">
-              <ListTodo className="w-4 h-4 text-[#9d85ff]" />
-              <h2 className="text-sm font-bold text-white">
-                {isAr ? 'قائمة المهام اليومية' : 'Daily Task List'}
-              </h2>
-            </div>
-
-            <form onSubmit={handleAddTask} className="flex items-center gap-2">
-              <input
-                type="text"
-                value={newTaskText}
-                onChange={(e) => setNewTaskText(e.target.value)}
-                placeholder={isAr ? 'أضف مهمة جديدة لليوم...' : 'Add a new task for today...'}
-                className="flex-1 rounded-2xl bg-[#0b0d14] border border-slate-800 focus:border-[#7c5cff] px-3.5 py-2.5 text-xs text-white placeholder:text-slate-500 outline-none"
-              />
-              <button
-                type="submit"
-                className="w-10 h-10 rounded-2xl bg-[#7c5cff] hover:bg-[#8b6eff] text-white flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(124,92,255,0.4)] active:scale-95 transition-transform"
-              >
-                <Plus className="w-4 h-4" />
-              </button>
-            </form>
-
-            <div className="space-y-2.5">
-              {tasks.map((task) => (
-                <div
-                  key={task.id}
-                  className={`rounded-2xl p-3 border flex items-center justify-between gap-2.5 transition-all ${
-                    task.completed
-                      ? 'bg-[#0e101a]/70 border-slate-800/70 opacity-75'
-                      : 'bg-[#131524] border-[#7c5cff]/30'
-                  }`}
-                >
-                  <button
-                    onClick={() => toggleTask(task.id)}
-                    className="flex items-center gap-3 flex-1 text-start"
-                  >
-                    <span
-                      style={
-                        task.completed
-                          ? { backgroundColor: accent.hex, borderColor: accent.hex }
-                          : undefined
-                      }
-                      className={`w-5 h-5 rounded-full flex items-center justify-center border shrink-0 transition-all ${
-                        task.completed ? 'text-[#07080d]' : 'border-slate-600 bg-transparent'
-                      }`}
-                    >
-                      {task.completed && <Check className="w-3 h-3 stroke-[3]" />}
-                    </span>
-                    <span
-                      className={`text-xs leading-relaxed ${
-                        task.completed ? 'line-through text-slate-500' : 'text-slate-100 font-medium'
-                      }`}
-                    >
-                      {task.text}
-                    </span>
-                  </button>
-
-                  <button
-                    onClick={() => deleteTask(task.id)}
-                    aria-label="Delete task"
-                    className="w-7 h-7 rounded-full hover:bg-red-500/15 text-slate-500 hover:text-red-300 flex items-center justify-center transition-colors"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </section>
+          <TaskCards
+            tasks={tasks}
+            newText={newTaskText}
+            isAr={isAr}
+            accentHex={accent.hex}
+            onNewTextChange={setNewTaskText}
+            onSubmit={handleAddTask}
+            onToggle={toggleTask}
+            onDelete={deleteTask}
+          />
 
           <section className="glass-card rounded-3xl p-5 space-y-4">
             <div className="flex items-center gap-2">
