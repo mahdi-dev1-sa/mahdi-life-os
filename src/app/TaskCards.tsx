@@ -33,6 +33,8 @@ function iconFor(text: string) {
   return Target;
 }
 
+const FILLED = new Set<unknown>([Droplet, Moon]);
+
 const isTimed = (unit?: string) => !!unit && /دقيق|min/i.test(unit);
 
 // المهام اليومية: بطاقات داكنة بأيقونة وعنوان وعدّاد مثل 0/5 أكواب
@@ -54,12 +56,12 @@ export default function TaskCards({ tasks, isAr, newText: value, onNewTextChange
               boxShadow: task.completed ? '0 0 14px rgba(52,211,153,.12)' : '0 0 14px rgba(124,92,255,.1)',
             }}
           >
-            <button onClick={() => onToggle(task.id)} className="flex items-center gap-3.5 flex-1 min-w-0 text-start p-4">
+            <button onClick={() => onToggle(task.id)} className="flex items-center gap-3.5 flex-1 min-w-0 text-start p-3.5">
               <span
                 className="w-11 h-11 shrink-0 flex items-center justify-center"
                 style={{ color: task.completed ? '#34d399' : '#a78bfa' }}
               >
-                {task.completed ? <Check className="w-8 h-8 stroke-[3]" /> : <Icon className="w-8 h-8 fill-current/10" />}
+                {task.completed ? <Check className="w-8 h-8 stroke-[3]" /> : <Icon className="w-8 h-8" fill={FILLED.has(Icon) ? 'currentColor' : 'none'} />}
               </span>
               <span className="flex-1 min-w-0">
                 <span className={`block text-[17px] font-bold truncate ${task.completed ? 'line-through text-slate-400' : 'text-white'}`}>

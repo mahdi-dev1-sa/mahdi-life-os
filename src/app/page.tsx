@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import FocusOrbit from './FocusOrbit';
+import DayHeader, { DayView } from './DayHeader';
 import TaskCards from './TaskCards';
 import { useRouter } from 'next/navigation';
 import {
@@ -137,6 +138,7 @@ interface TaskItem {
   target?: number;
   unit?: string;
   progress?: number;
+  period?: 'morning' | 'evening' | 'all';
 }
 
 interface NoteItem {
@@ -205,6 +207,7 @@ export default function HomePage() {
   // حالات المهام ومؤقت التركيز والملاحظات السريعة
   const [tasks, setTasks] = useState<TaskItem[]>(DEFAULT_TASKS);
   const [newTaskText, setNewTaskText] = useState('');
+  const [dayView, setDayView] = useState<DayView>('all');
   const [notes, setNotes] = useState<NoteItem[]>([]);
   const [newNoteText, setNewNoteText] = useState('');
   const [focusSeconds, setFocusSeconds] = useState(25 * 60);
@@ -521,7 +524,13 @@ export default function HomePage() {
     const m = trimmed.match(/^(.+?)\s+(\d+)\s*(\S+)?$/);
     const extra = m ? { text: m[1], target: Number(m[2]), unit: m[3] || '', progress: 0 } : { text: trimmed };
     const updated: TaskItem[] = [
-      { id: Date.now().toString(), completed: false, category: 'focus', ...extra },
+      {
+        id: Date.now().toString(),
+        completed: false,
+        category: 'focus',
+        period: dayView === 'morning' || dayView === 'evening' ? dayView : 'all',
+        ...extra,
+      },
       ...tasks,
     ];
     setTasks(updated);
@@ -913,19 +922,13 @@ export default function HomePage() {
       {/* ==================== 2. تبويب اكتشف والمهام ومؤقت التركيز والملاحظات ==================== */}
       {activeTab === 'discover' && (
         <div className="space-y-5 relative z-10">
-          <header className="flex items-center justify-between">
-            <div>
-              <h1 className="text-xl font-bold text-white">
-                {isAr ? 'التركيز والمهام اليومية' : 'Focus & Daily Tasks'}
-              </h1>
-              <p className="text-xs text-slate-400">
-                {isAr ? 'نظّم وقتك وأنجز أولوياتك خطوة بخطوة' : 'Organize your time and complete priorities'}
-              </p>
-            </div>
-            <span className={`px-3 py-1 rounded-full border text-xs font-bold ${accent.badgeClass}`}>
-              {completedTasksCount}/{tasks.length}
-            </span>
-          </header>
+          <DayHeader
+            isAr={isAr}
+            view={dayView}
+            onViewChange={setDayView}
+            done={completedTasksCount}
+            total={tasks.length}
+          />
 
           <FocusOrbit
             seconds={focusSeconds}
@@ -941,16 +944,20 @@ export default function HomePage() {
             }}
           />
 
-          <TaskCards
-            tasks={tasks}
-            newText={newTaskText}
-            isAr={isAr}
-            accentHex={accent.hex}
-            onNewTextChange={setNewTaskText}
-            onSubmit={handleAddTask}
-            onToggle={toggleTask}
-            onDelete={deleteTask}
-          />
+          {dayView !== 'focus' && (
+            <TaskCards
+              tasks={
+                dayView === 'all' ? tasks : tasks.filter((t) => t.period === dayView)
+              }
+              newText={newTaskText}
+              isAr={isAr}
+              accentHex={accent.hex}
+              onNewTextChange={setNewTaskText}
+              onSubmit={handleAddTask}
+              onToggle={toggleTask}
+              onDelete={deleteTask}
+            />
+          )}
 
           <section className="glass-card rounded-3xl p-5 space-y-4">
             <div className="flex items-center gap-2">

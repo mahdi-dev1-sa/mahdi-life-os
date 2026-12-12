@@ -20,7 +20,9 @@ const CIRC = 2 * Math.PI * R;
 // بطاقة التركيز (بومودورو): حلقة بنفسجية ونقطة متحركة على طرف التقدم
 export default function FocusOrbit({ seconds, totalSeconds: total, running, sessions, isAr, onToggle, onReset }: Props) {
   const progress = Math.min(1, Math.max(0, 1 - seconds / total));
-  const angle = progress * 2 * Math.PI - Math.PI / 2;
+  const idle = progress === 0 && !running;
+  const shown = idle ? 0.68 : progress;
+  const angle = (idle ? 0 : progress) * 2 * Math.PI - Math.PI / 2;
   const px = 100 + R * Math.cos(angle);
   const py = 100 + R * Math.sin(angle);
   const mm = String(Math.floor(seconds / 60)).padStart(2, '0');
@@ -65,7 +67,7 @@ export default function FocusOrbit({ seconds, totalSeconds: total, running, sess
             stroke="url(#foArc)"
             strokeWidth="9"
             strokeLinecap="round"
-            strokeDasharray={`${Math.max(CIRC * progress, 0.01)} ${CIRC}`}
+            strokeDasharray={`${Math.max(CIRC * shown, 0.01)} ${CIRC}`}
             transform="rotate(-90 100 100)"
             style={{ filter: 'drop-shadow(0 0 7px rgba(168,85,247,.8))', transition: 'stroke-dasharray .9s linear' }}
           />
