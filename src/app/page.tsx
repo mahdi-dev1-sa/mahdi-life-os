@@ -51,6 +51,7 @@ import {
 import { getPrayerSummary, NextPrayerInfo } from '@/lib/prayer';
 import ProfileHero from './ProfileHero';
 import PrayerTimerCard from './PrayerTimerCard';
+import PrayerWheelEditor from './PrayerWheelEditor';
 import NoteReminder, { cancelNoteReminder } from './NoteReminder';
 import { schedulePrayerAlarms } from './prayerAlarms';
 import { useDaily } from './useDaily';
@@ -447,6 +448,15 @@ export default function HomePage() {
     });
   }, [authorized, alarmEnabled, prayerSettings, lang]);
 
+  const setPrayerCfg = (prayerName: string, patch: Partial<PrayerCustomConfig>) => {
+    setPrayerSettings((prev) => {
+      const current = prev[prayerName] || { adhanOffset: 0, iqamahDelay: 15 };
+      const updated = { ...prev, [prayerName]: { ...current, ...patch } };
+      localStorage.setItem('lifeos_prayer_settings', JSON.stringify(updated));
+      return updated;
+    });
+  };
+
   const updateSinglePrayerSetting = (
     prayerName: string,
     field: 'adhanOffset' | 'iqamahDelay',
@@ -804,72 +814,14 @@ export default function HomePage() {
               />
 
               {showPrayerEditor && (
-                <div className="mt-4 pt-3 border-t border-slate-800 space-y-2.5">
-                  <p className="text-[11px] text-[#c4b5fd] font-medium">
-                    {isAr
-                      ? 'ضبط وقت الأذان ودقائق الإقامة لكل صلاة:'
-                      : 'Adjust Adhan offset and Iqamah minutes:'}
-                  </p>
-                  {prayerInfo.allToday.map((p) => {
-                    const cfg = prayerSettings[p.nameAr] || { adhanOffset: 0, iqamahDelay: 15 };
-                    const adjAdhan = addMinutesToTime(p.time, cfg.adhanOffset);
-                    const adjIqamah = addMinutesToTime(adjAdhan, cfg.iqamahDelay);
-                    const pLabel = isAr ? p.nameAr : PRAYER_NAMES_EN[p.nameAr] || p.nameAr;
-                    return (
-                      <div
-                        key={p.nameAr}
-                        className="flex items-center justify-between bg-[#0b0a14]/90 border border-slate-800/80 rounded-2xl px-3 py-2 text-xs"
-                      >
-                        <div>
-                          <span className="font-bold text-white">{pLabel}</span>
-                          <span className="text-[10px] text-slate-400 block" dir="ltr">
-                            {adjAdhan} • +{cfg.iqamahDelay}m ({adjIqamah})
-                          </span>
-                        </div>
-
-                        <div className="flex items-center gap-3">
-                          <div className="flex items-center gap-1">
-                            <span className="text-[10px] text-slate-400">{isAr ? 'أذان:' : 'Adhan:'}</span>
-                            <button
-                              onClick={() => updateSinglePrayerSetting(p.nameAr, 'adhanOffset', -1)}
-                              className="w-6 h-6 rounded-full bg-white/5 hover:bg-white/15 text-white"
-                            >
-                              -
-                            </button>
-                            <span className="w-6 text-center text-[11px] font-mono" dir="ltr">
-                              {cfg.adhanOffset > 0 ? `+${cfg.adhanOffset}` : cfg.adhanOffset}
-                            </span>
-                            <button
-                              onClick={() => updateSinglePrayerSetting(p.nameAr, 'adhanOffset', 1)}
-                              className="w-6 h-6 rounded-full bg-white/5 hover:bg-white/15 text-white"
-                            >
-                              +
-                            </button>
-                          </div>
-
-                          <div className="flex items-center gap-1">
-                            <span className="text-[10px] text-slate-400">{isAr ? 'إقامة:' : 'Iqamah:'}</span>
-                            <button
-                              onClick={() => updateSinglePrayerSetting(p.nameAr, 'iqamahDelay', -1)}
-                              className="w-6 h-6 rounded-full bg-white/5 hover:bg-white/15 text-white"
-                            >
-                              -
-                            </button>
-                            <span className={`w-7 text-center text-[11px] font-bold ${accent.textClass}`}>
-                              {cfg.iqamahDelay}{isAr ? 'د' : 'm'}
-                            </span>
-                            <button
-                              onClick={() => updateSinglePrayerSetting(p.nameAr, 'iqamahDelay', 1)}
-                              className="w-6 h-6 rounded-full bg-white/5 hover:bg-white/15 text-white"
-                            >
-                              +
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+                <PrayerWheelEditor
+                  isAr={isAr}
+                  prayers={prayerInfo.allToday}
+                  settings={prayerSettings}
+                  defaults={DEFAULT_PRAYER_SETTINGS}
+                  names={PRAYER_NAMES_EN}
+                  onSet={setPrayerCfg}
+                />
               )}
             </section>
           )}
