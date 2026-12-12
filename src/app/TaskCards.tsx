@@ -15,8 +15,9 @@ interface Task {
 interface Props {
   tasks: Task[];
   isAr: boolean;
-  value: string;
-  onChange: (v: string) => void;
+  newText: string;
+  onNewTextChange: (v: string) => void;
+  accentHex?: string;
   onSubmit: (e: React.FormEvent) => void;
   onToggle: (id: string) => void;
   onDelete: (id: string) => void;
@@ -35,7 +36,7 @@ function iconFor(text: string) {
 const isTimed = (unit?: string) => !!unit && /دقيق|min/i.test(unit);
 
 // المهام اليومية: بطاقات داكنة بأيقونة وعنوان وعدّاد مثل 0/5 أكواب
-export default function TaskCards({ tasks, isAr, value, onChange, onSubmit, onToggle, onDelete }: Props) {
+export default function TaskCards({ tasks, isAr, newText: value, onNewTextChange: onChange, onSubmit, onToggle, onDelete }: Props) {
   return (
     <section className="space-y-3">
       {tasks.map((task) => {

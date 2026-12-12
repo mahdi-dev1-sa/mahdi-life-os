@@ -134,6 +134,9 @@ interface TaskItem {
   text: string;
   completed: boolean;
   category: 'focus' | 'move' | 'learn' | 'journal';
+  target?: number;
+  unit?: string;
+  progress?: number;
 }
 
 interface NoteItem {
@@ -514,8 +517,11 @@ export default function HomePage() {
     e.preventDefault();
     const trimmed = newTaskText.trim();
     if (!trimmed) return;
+    // مثال: "شرب الماء 5 أكواب" → عنوان + هدف 5 + وحدة "أكواب"
+    const m = trimmed.match(/^(.+?)\s+(\d+)\s*(\S+)?$/);
+    const extra = m ? { text: m[1], target: Number(m[2]), unit: m[3] || '', progress: 0 } : { text: trimmed };
     const updated: TaskItem[] = [
-      { id: Date.now().toString(), text: trimmed, completed: false, category: 'focus' },
+      { id: Date.now().toString(), completed: false, category: 'focus', ...extra },
       ...tasks,
     ];
     setTasks(updated);
@@ -526,6 +532,13 @@ export default function HomePage() {
   const toggleTask = (id: string) => {
     const updated = tasks.map((t) => {
       if (t.id === id) {
+        const timed = !!t.unit && /دقيق|min/i.test(t.unit);
+        if (t.target && !timed) {
+          if (t.completed) return { ...t, completed: false, progress: 0 };
+          const step = t.target <= 10 ? 1 : Math.ceil(t.target / 10);
+          const next = Math.min(t.target, (t.progress ?? 0) + step);
+          return { ...t, progress: next, completed: next >= t.target };
+        }
         const nextDone = !t.completed;
         return { ...t, completed: nextDone };
       }

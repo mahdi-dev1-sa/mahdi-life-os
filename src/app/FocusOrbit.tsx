@@ -5,7 +5,8 @@ import { Play, Pause, RotateCcw, Timer } from 'lucide-react';
 
 interface Props {
   seconds: number;
-  total: number;
+  totalSeconds: number;
+  accentHex?: string;
   running: boolean;
   sessions: number;
   isAr: boolean;
@@ -17,7 +18,7 @@ const R = 70;
 const CIRC = 2 * Math.PI * R;
 
 // بطاقة التركيز (بومودورو): حلقة بنفسجية ونقطة متحركة على طرف التقدم
-export default function FocusOrbit({ seconds, total, running, sessions, isAr, onToggle, onReset }: Props) {
+export default function FocusOrbit({ seconds, totalSeconds: total, running, sessions, isAr, onToggle, onReset }: Props) {
   const progress = Math.min(1, Math.max(0, 1 - seconds / total));
   const angle = progress * 2 * Math.PI - Math.PI / 2;
   const px = 100 + R * Math.cos(angle);
