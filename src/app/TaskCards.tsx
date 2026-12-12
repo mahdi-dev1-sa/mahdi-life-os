@@ -1,142 +1,129 @@
 'use client';
 
 import React from 'react';
-import { Check, ListTodo, Plus, Trash2 } from 'lucide-react';
+import { BookOpen, Check, Droplet, Moon, PersonStanding, Plus, Star, Target, Timer, Trash2 } from 'lucide-react';
 
-export interface TaskCardItem {
+interface Task {
   id: string;
   text: string;
   completed: boolean;
+  target?: number;
+  unit?: string;
+  progress?: number;
 }
 
-interface TaskCardsProps {
-  tasks: TaskCardItem[];
-  newText: string;
+interface Props {
+  tasks: Task[];
   isAr: boolean;
-  accentHex: string;
-  onNewTextChange: (value: string) => void;
+  value: string;
+  onChange: (v: string) => void;
   onSubmit: (e: React.FormEvent) => void;
   onToggle: (id: string) => void;
   onDelete: (id: string) => void;
 }
 
-export default function TaskCards({
-  tasks,
-  newText,
-  isAr,
-  accentHex,
-  onNewTextChange,
-  onSubmit,
-  onToggle,
-  onDelete,
-}: TaskCardsProps) {
-  const done = tasks.filter((t) => t.completed).length;
-  const pct = tasks.length ? Math.round((done / tasks.length) * 100) : 0;
+// أيقونة حسب كلمات في عنوان المهمة
+function iconFor(text: string) {
+  const t = text.toLowerCase();
+  if (/ماء|مياه|water|شرب/.test(t)) return Droplet;
+  if (/تمرين|تمارين|رياض|جري|مشي|gym|workout|run/.test(t)) return PersonStanding;
+  if (/قراء|كتاب|read|book|صفح/.test(t)) return BookOpen;
+  if (/نوم|نام|sleep/.test(t)) return Moon;
+  return Target;
+}
 
+const isTimed = (unit?: string) => !!unit && /دقيق|min/i.test(unit);
+
+// المهام اليومية: بطاقات داكنة بأيقونة وعنوان وعدّاد مثل 0/5 أكواب
+export default function TaskCards({ tasks, isAr, value, onChange, onSubmit, onToggle, onDelete }: Props) {
   return (
-    <section className="space-y-4 rounded-3xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur-xl">
-      <style>{`
-        @keyframes tc-pop { 0% { transform: scale(.3); opacity: 0 } 70% { transform: scale(1.2) } 100% { transform: scale(1); opacity: 1 } }
-        @media (prefers-reduced-motion: reduce) { .tc-check { animation: none !important } }
-      `}</style>
-
-      <div className="flex items-center justify-between">
-        <h2 className="flex items-center gap-2 text-sm font-bold text-white">
-          <ListTodo className="h-4 w-4 text-[#9d85ff]" />
-          {isAr ? 'قائمة المهام اليومية' : 'Daily Task List'}
-        </h2>
-        <span className="text-xs font-bold" style={{ color: accentHex }}>
-          {pct}%
-        </span>
-      </div>
-
-      <div
-        className="h-2 overflow-hidden rounded-full bg-white/10"
-        role="progressbar"
-        aria-valuenow={pct}
-        aria-valuemin={0}
-        aria-valuemax={100}
-      >
-        <div
-          className="h-full rounded-full transition-all duration-500"
-          style={{ width: `${pct}%`, background: `linear-gradient(90deg, #7dd3fc, ${accentHex})` }}
-        />
-      </div>
-
-      <form onSubmit={onSubmit} className="flex items-center gap-2">
-        <input
-          type="text"
-          value={newText}
-          onChange={(e) => onNewTextChange(e.target.value)}
-          placeholder={isAr ? 'أضف مهمة جديدة لليوم...' : 'Add a new task for today...'}
-          className="min-w-0 flex-1 rounded-2xl border border-slate-800 bg-[#0b0d14] px-3.5 py-2.5 text-xs text-white outline-none placeholder:text-slate-500 focus:border-[#7c5cff]"
-        />
-        <button
-          type="submit"
-          aria-label={isAr ? 'إضافة مهمة' : 'Add task'}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#7c5cff] text-white shadow-[0_0_15px_rgba(124,92,255,0.4)] transition-transform hover:bg-[#8b6eff] active:scale-95"
-        >
-          <Plus className="h-4 w-4" />
-        </button>
-      </form>
-
-      {tasks.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-white/15 p-5 text-center text-xs text-slate-400">
-          {isAr ? 'لا توجد مهام بعد. أضف أول مهمة لليوم.' : 'No tasks yet. Add your first task for today.'}
-        </p>
-      ) : (
-        <div className="space-y-2.5">
-          {tasks.map((task) => (
-            <div
-              key={task.id}
-              className="flex items-center justify-between gap-2.5 rounded-2xl border p-3 backdrop-blur-xl transition-colors"
-              style={{
-                borderColor: task.completed ? `${accentHex}66` : 'rgba(255,255,255,.12)',
-                backgroundImage: task.completed
-                  ? `linear-gradient(135deg, ${accentHex}22, transparent 65%)`
-                  : 'linear-gradient(135deg, rgba(125,211,252,.10), transparent 65%)',
-              }}
-            >
-              <button
-                type="button"
-                onClick={() => onToggle(task.id)}
-                aria-pressed={task.completed}
-                className="flex flex-1 items-center gap-3 text-start"
+    <section className="space-y-3">
+      {tasks.map((task) => {
+        const Icon = iconFor(task.text);
+        const hasTarget = !!task.target;
+        const timed = isTimed(task.unit);
+        const prog = task.completed && hasTarget ? task.target! : task.progress ?? 0;
+        return (
+          <div
+            key={task.id}
+            className="flex items-center gap-1 rounded-[22px] transition-all duration-300"
+            style={{
+              background: task.completed ? 'linear-gradient(180deg,#14201f,#0d1514)' : 'linear-gradient(180deg,#17142b,#0f0d1f)',
+              border: `1.5px solid ${task.completed ? 'rgba(52,211,153,.45)' : 'rgba(124,92,255,.28)'}`,
+              boxShadow: task.completed ? '0 0 14px rgba(52,211,153,.12)' : '0 0 14px rgba(124,92,255,.1)',
+            }}
+          >
+            <button onClick={() => onToggle(task.id)} className="flex items-center gap-3.5 flex-1 min-w-0 text-start p-4">
+              <span
+                className="w-11 h-11 shrink-0 flex items-center justify-center"
+                style={{ color: task.completed ? '#34d399' : '#a78bfa' }}
               >
-                <span
-                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-colors"
-                  style={
-                    task.completed
-                      ? { backgroundColor: '#34d39933', borderColor: '#34d399' }
-                      : { borderColor: 'rgba(255,255,255,.3)' }
-                  }
-                >
-                  {task.completed && (
-                    <Check
-                      className="tc-check h-3.5 w-3.5 stroke-[3] text-emerald-400"
-                      style={{ animation: 'tc-pop .35s ease-out' }}
-                    />
-                  )}
-                </span>
-                <span
-                  className={`text-xs leading-relaxed ${
-                    task.completed ? 'text-slate-500 line-through' : 'font-medium text-slate-100'
-                  }`}
-                >
+                {task.completed ? <Check className="w-8 h-8 stroke-[3]" /> : <Icon className="w-8 h-8 fill-current/10" />}
+              </span>
+              <span className="flex-1 min-w-0">
+                <span className={`block text-[17px] font-bold truncate ${task.completed ? 'line-through text-slate-400' : 'text-white'}`}>
                   {task.text}
                 </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onDelete(task.id)}
-                aria-label={isAr ? 'حذف المهمة' : 'Delete task'}
-                className="flex h-7 w-7 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-red-500/15 hover:text-red-300"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          ))}
-        </div>
+                <span className="mt-1 flex items-center gap-1 text-xs text-[#a78bfa]">
+                  <Star className="w-3 h-3 fill-current" />
+                  {task.completed ? (isAr ? 'تمّت' : 'Done') : isAr ? 'جديد' : 'New'}
+                </span>
+              </span>
+              {hasTarget ? (
+                <span className="text-end shrink-0">
+                  <span className="flex items-center justify-end gap-1.5 text-xl font-extrabold text-[#a78bfa]" dir="ltr">
+                    {timed ? (
+                      <>
+                        <span>{task.target}</span>
+                        <Timer className="w-5 h-5" />
+                      </>
+                    ) : (
+                      <span>
+                        {prog}/{task.target}
+                      </span>
+                    )}
+                  </span>
+                  <span className="block text-xs text-slate-400">
+                    {timed ? `${task.target} ${task.unit}` : task.unit}
+                  </span>
+                </span>
+              ) : null}
+            </button>
+            <button
+              onClick={() => onDelete(task.id)}
+              aria-label="Delete task"
+              className="w-9 h-9 me-2 rounded-full text-slate-500 hover:text-red-300 hover:bg-red-500/15 flex items-center justify-center shrink-0"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          </div>
+        );
+      })}
+
+      <form
+        onSubmit={onSubmit}
+        className="flex items-center gap-2 rounded-[22px] px-3 py-2"
+        style={{ border: '1.5px dashed rgba(124,92,255,.4)', background: 'rgba(23,20,43,.5)' }}
+      >
+        <button
+          type="submit"
+          aria-label="Add task"
+          className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-white active:scale-90 transition-transform"
+          style={{ background: 'linear-gradient(135deg, #9061f9, #7c5cff)', boxShadow: '0 0 16px rgba(124,92,255,.5)' }}
+        >
+          <Plus className="w-5 h-5" />
+        </button>
+        <input
+          type="text"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={isAr ? 'أضف مهمة... مثال: شرب الماء 5 أكواب' : 'Add a task... e.g. Reading 20 pages'}
+          className="flex-1 bg-transparent px-1 text-sm text-white placeholder:text-slate-500 outline-none"
+        />
+      </form>
+
+      {tasks.length === 0 && (
+        <p className="text-center text-xs text-slate-500">{isAr ? 'لا مهام بعد، أضف أول مهمة ليومك' : 'No tasks yet'}</p>
       )}
     </section>
   );
