@@ -11,7 +11,7 @@ interface Notifications {
 
 type Settings = Record<string, { adhanOffset: number; iqamahDelay: number }>;
 
-const DAYS = 30;
+const DAYS = 3;
 const BASE_ID = 1000000;
 const PRAYERS = [
   { key: Prayer.Fajr, ar: 'الفجر', en: 'Fajr' },
@@ -82,12 +82,48 @@ async function run(enabled: boolean, settings: Settings, isAr: boolean) {
 }
 
 // تعيد true إذا تكفّل نظام الهاتف بالأذان
-// وضع تشخيصي مؤقت: يوقف إشعارات النظام لمعرفة هل هي سبب توقف التطبيق
-const SAFE_MODE = true;
+// حماية: إن تعطل التطبيق أثناء الجدولة نتخطاها مرة واحدة حتى لا يتكرر التعطل عند كل فتح
+const GUARD = 'lifeos_sched_guard';
+const ERR = 'lifeos_sched_err';
+let guardChecked = false;
+
+function lastErr() {
+  try {
+    const e = localStorage.getItem(ERR);
+    return e ? ` | آخر خطأ: ${e}` : '';
+  } catch {
+    return '';
+  }
+}
+
+async function guardedRun(enabled: boolean, settings: Settings, isAr: boolean) {
+  try {
+    if (!guardChecked) {
+      guardChecked = true;
+      if (localStorage.getItem(GUARD) === '1') {
+        localStorage.removeItem(GUARD);
+        localStorage.setItem(ERR, 'تعطل التطبيق أثناء الجدولة السابقة فتم تخطيها مرة');
+        return false;
+      }
+    }
+    localStorage.setItem(GUARD, '1');
+    const ok = await run(enabled, settings, isAr);
+    localStorage.removeItem(GUARD);
+    if (ok) localStorage.removeItem(ERR);
+    return ok;
+  } catch (e) {
+    try {
+      localStorage.removeItem(GUARD);
+      localStorage.setItem(ERR, e instanceof Error ? e.message : String(e));
+    } catch {
+      // تجاهل
+    }
+    return false;
+  }
+}
 
 export function schedulePrayerAlarms(enabled: boolean, settings: Settings, isAr: boolean) {
-  if (SAFE_MODE) return Promise.resolve(false);
-  queue = queue.then(() => run(enabled, settings, isAr)).catch(() => false);
+  queue = queue.then(() => guardedRun(enabled, settings, isAr));
   return queue;
 }
 
@@ -113,8 +149,8 @@ export async function testNativeAlarm(kind: TestKind, isAr: boolean): Promise<st
 
     if (kind === 'check') {
       return isAr
-        ? `الإذن ممنوح. الإشعارات المجدولة في الهاتف: ${mine.length}`
-        : `Permission granted. Pending notifications: ${mine.length}`;
+        ? `الإذن ممنوح. الإشعارات المجدولة في الهاتف: ${mine.length}${lastErr()}`
+        : `Permission granted. Pending notifications: ${mine.length}${lastErr()}`;
     }
 
     if (kind === 'clear') {

@@ -443,9 +443,17 @@ export default function HomePage() {
 
   useEffect(() => {
     if (!authorized) return;
-    schedulePrayerAlarms(alarmEnabled, prayerSettings, lang === 'ar').then((ok) => {
-      nativeAdhanRef.current = ok;
-    });
+    const sync = () =>
+      schedulePrayerAlarms(alarmEnabled, prayerSettings, lang === 'ar').then((ok) => {
+        nativeAdhanRef.current = ok;
+      });
+    sync();
+    // نجدد الجدولة كلما رجع المستخدم للتطبيق
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') sync();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
   }, [authorized, alarmEnabled, prayerSettings, lang]);
 
   const setPrayerCfg = (prayerName: string, patch: Partial<PrayerCustomConfig>) => {
