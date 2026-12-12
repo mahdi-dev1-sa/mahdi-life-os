@@ -112,6 +112,33 @@ export default function LoginPage() {
 
   const handleBiometricAuth = async () => {
     setError('');
+
+    // تطبيق الهاتف: نافذة البصمة الأصلية للنظام
+    const bio = getNativeBio();
+    if (bio) {
+      try {
+        const info = await bio.isAvailable();
+        if (!info.available) {
+          setError(
+            info.reason === 'permission'
+              ? 'صلاحية البصمة غير مضافة في هذه النسخة من التطبيق'
+              : 'لا توجد بصمة مسجّلة في الهاتف، استخدم الرمز'
+          );
+          return;
+        }
+        await bio.authenticate({ title: 'Mahdi Life OS', subtitle: 'ادخل ببصمتك', cancel: 'إلغاء' });
+        completeLogin();
+      } catch (e) {
+        const msg = String((e as { message?: string })?.message ?? e);
+        setError(
+          msg.includes('USE_BIOMETRIC')
+            ? 'صلاحية البصمة غير مضافة في هذه النسخة من التطبيق'
+            : 'تم إلغاء التحقق بالبصمة'
+        );
+      }
+      return;
+    }
+
     try {
       if (!biometricSupported) {
         setError('البصمة غير مفعّلة على هذا المتصفح، استخدم الرمز 2026');
