@@ -169,8 +169,8 @@ export default function LoginPage() {
           alt="Mahdi Life OS"
           className="w-full max-w-[380px]"
           style={{
-            maskImage: 'radial-gradient(ellipse 72% 78% at 50% 50%, #000 62%, transparent 100%)',
-            WebkitMaskImage: 'radial-gradient(ellipse 72% 78% at 50% 50%, #000 62%, transparent 100%)',
+            maskImage: 'radial-gradient(ellipse closest-side at 50% 50%, #000 66%, transparent 100%)',
+            WebkitMaskImage: 'radial-gradient(ellipse closest-side at 50% 50%, #000 66%, transparent 100%)',
           }}
         />
 
