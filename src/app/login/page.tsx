@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Lock, Sparkles, Delete, ShieldCheck, Fingerprint } from 'lucide-react';
+import Intro from './Intro';
 
 const DEFAULT_PIN = '2026';
 
