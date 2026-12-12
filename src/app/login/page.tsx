@@ -208,6 +208,17 @@ export default function LoginPage() {
     }
   };
 
+  // البصمة هي الأساس: تُطلب تلقائياً بعد الافتتاحية
+  useEffect(() => {
+    if (bioState === 'yes' && !showIntro && !success && !autoTriedRef.current) {
+      autoTriedRef.current = true;
+      handleBiometricAuth();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bioState, showIntro]);
+
+  const pinVisible = showPin || bioState === 'no';
+
   const press = (digit: string) => {
     if (pin.length < 4 && !success) setPin((p) => p + digit);
   };
