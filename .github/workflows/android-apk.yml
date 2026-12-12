@@ -62,6 +62,12 @@ jobs:
             size=$(identify -format '%wx%h' "$s")
             convert -size "$size" xc:'#07080d' "$s"
           done
+                - name: Native adhan service
+        run: |
+          cp android-native/*.java android/app/src/main/java/com/mahdidev/lifeos/
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's#<application#<uses-permission android:name="android.permission.FOREGROUND_SERVICE"/><uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/><uses-permission android:name="android.permission.WAKE_LOCK"/><application#' $M
+          sed -i 's#</application>#<receiver android:name=".AdhanReceiver" android:exported="false"/><service android:name=".AdhanService" android:exported="false" android:foregroundServiceType="mediaPlayback"/></application>#' $M
 
       - name: Build APK
         run: |
