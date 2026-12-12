@@ -50,6 +50,7 @@ import {
 } from 'lucide-react';
 import { getPrayerSummary, NextPrayerInfo } from '@/lib/prayer';
 import ProfileHero from './ProfileHero';
+import CalendarCard from './CalendarCard';
 import PrayerTimerCard from './PrayerTimerCard';
 import PrayerWheelEditor from './PrayerWheelEditor';
 import NoteReminder, { cancelNoteReminder } from './NoteReminder';
@@ -700,6 +701,8 @@ export default function HomePage() {
               </p>
             </div>
 
+            <div className="flex items-center gap-2 shrink-0">
+            <CalendarCard isAr={isAr} />
             <button
               onClick={() => setActiveTab('profile')}
               title={isAr ? 'الملف الشخصي' : 'Profile'}
@@ -721,6 +724,7 @@ export default function HomePage() {
                 )}
               </div>
             </button>
+            </div>
           </header>
 
           <svg width="0" height="0" className="absolute">
