@@ -2,10 +2,36 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Lock, Sparkles, Delete, ShieldCheck, Fingerprint } from 'lucide-react';
+import { Lock, Delete, ShieldCheck, Fingerprint } from 'lucide-react';
 import Intro from './Intro';
+import { HERO_IMAGE } from './heroImage';
 
 const DEFAULT_PIN = '2026';
+
+// خلفية فضائية بنفسجية: غيوم على الجانبين وأفق مضيء في الأسفل
+const BACKGROUND = [
+  'radial-gradient(ellipse 70% 36% at 108% 30%, rgba(99,60,255,.5), transparent 70%)',
+  'radial-gradient(ellipse 60% 30% at -10% 20%, rgba(76,29,149,.5), transparent 70%)',
+  'radial-gradient(ellipse 90% 20% at 0% 104%, rgba(124,58,237,.6), transparent 70%)',
+  'radial-gradient(ellipse 90% 20% at 100% 104%, rgba(109,40,217,.55), transparent 70%)',
+  'linear-gradient(180deg, #05030d 0%, #080519 55%, #05030d 100%)',
+].join(',');
+
+const KEY_STYLE: React.CSSProperties = {
+  border: '1.5px solid transparent',
+  background:
+    'linear-gradient(160deg, #2b1760 0%, #0d0a26 62%) padding-box, linear-gradient(135deg, #b46bff 0%, #3b82f6 100%) border-box',
+  boxShadow: '0 0 16px rgba(139,92,246,.22), inset 0 1px 0 rgba(255,255,255,.12)',
+};
+
+const DELETE_STYLE: React.CSSProperties = {
+  ...KEY_STYLE,
+  background:
+    'linear-gradient(160deg, #6d3fd9 0%, #1b0f4a 70%) padding-box, linear-gradient(135deg, #b46bff 0%, #3b82f6 100%) border-box',
+};
+
+const KEY_CLASS =
+  'h-[54px] rounded-[22px] text-2xl font-semibold text-white flex items-center justify-center active:scale-95 transition-transform';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -125,94 +151,150 @@ export default function LoginPage() {
     }
   };
 
+  const press = (digit: string) => {
+    if (pin.length < 4 && !success) setPin((p) => p + digit);
+  };
+
   return (
-    <div className="min-h-screen bg-[#07080d] text-slate-100 flex flex-col items-center justify-between p-6 relative overflow-hidden">
+    <div
+      className="min-h-screen text-slate-100 relative overflow-hidden flex flex-col items-center px-5 pt-5 pb-4"
+      style={{ background: BACKGROUND }}
+    >
       {showIntro && <Intro onDone={finishIntro} />}
-      <div className="absolute top-[5%] right-[-15%] w-72 h-72 bg-[#7c5cff]/20 rounded-full blur-[110px] pointer-events-none" />
-      <div className="absolute bottom-[10%] left-[-15%] w-72 h-72 bg-purple-800/20 rounded-full blur-[110px] pointer-events-none" />
 
-      <div className="mt-10 text-center z-10 space-y-3">
-        <div className="w-16 h-16 mx-auto rounded-2xl bg-[#131524] border border-[#7c5cff]/60 shadow-[0_0_25px_rgba(124,92,255,0.4)] flex items-center justify-center">
-          {success ? (
-            <ShieldCheck className="w-8 h-8 text-emerald-400" />
-          ) : (
-            <Sparkles className="w-8 h-8 text-[#8b6eff]" />
-          )}
-        </div>
+      <div className="relative z-10 w-full flex flex-col items-center">
+        {/* الشعار والأيقونات العائمة من التصميم */}
+        <img
+          src={HERO_IMAGE}
+          alt="Mahdi Life OS"
+          className="w-full max-w-[380px]"
+          style={{
+            maskImage: 'radial-gradient(ellipse 72% 78% at 50% 50%, #000 62%, transparent 100%)',
+            WebkitMaskImage: 'radial-gradient(ellipse 72% 78% at 50% 50%, #000 62%, transparent 100%)',
+          }}
+        />
 
-        <h1 className="text-3xl font-bold tracking-wide text-white font-serif pt-1">
-          Mahdi Life OS
+        <h1 className="text-[34px] leading-none font-extrabold tracking-tight text-center -mt-1">
+          <span className="bg-gradient-to-b from-white to-slate-300 bg-clip-text text-transparent">Mahdi </span>
+          <span className="bg-gradient-to-b from-[#c4b5fd] to-[#8b5cf6] bg-clip-text text-transparent">Life OS</span>
         </h1>
-        <p className="text-xs text-slate-400">
-          مساحتك الخاصة للتركيز والإنجاز
-        </p>
-      </div>
 
-      <div className="my-6 z-10 flex flex-col items-center space-y-3">
-        <Lock className="w-5 h-5 text-[#8b6eff]" />
-        <span className="text-xs text-slate-400">أدخل رمز الدخول السريع</span>
-
-        <div className={`flex gap-4 pt-1 ${error ? 'animate-bounce' : ''}`}>
-          {[0, 1, 2, 3].map((idx) => {
-            const filled = idx < pin.length;
-            return (
-              <div
-                key={idx}
-                className={`w-4 h-4 rounded-full border transition-all duration-200 ${
-                  success
-                    ? 'bg-emerald-400 border-emerald-300 shadow-[0_0_12px_#34d399]'
-                    : error
-                    ? 'bg-red-500 border-red-400 shadow-[0_0_12px_#ef4444]'
-                    : filled
-                    ? 'bg-[#7c5cff] border-[#a78bfa] shadow-[0_0_15px_#7c5cff] scale-110'
-                    : 'bg-[#121420] border-slate-700/80'
-                }`}
-              />
-            );
-          })}
+        <div className="flex items-center justify-center gap-3 mt-2">
+          <span className="h-px w-10 bg-gradient-to-r from-transparent to-[#7c5cff]" />
+          <span className="text-[13px] text-slate-200">مساحتك الخاصة للتركيز والإنجاز</span>
+          <span className="h-px w-10 bg-gradient-to-l from-transparent to-[#7c5cff]" />
         </div>
 
-        {error && <p className="text-xs text-red-400 pt-1">{error}</p>}
-      </div>
+        {/* لوحة إدخال الرمز */}
+        <div
+          className="relative w-full max-w-[330px] mt-9 rounded-[28px] px-5 pt-8 pb-5 text-center"
+          style={{
+            background: 'linear-gradient(180deg, rgba(40,20,90,.55), rgba(12,8,36,.75))',
+            border: '1.5px solid rgba(139,92,246,.6)',
+            boxShadow: '0 0 30px rgba(124,58,237,.25), inset 0 0 24px rgba(139,92,246,.12)',
+            backdropFilter: 'blur(8px)',
+          }}
+        >
+          <div
+            className="absolute -top-6 left-1/2 -translate-x-1/2 w-12 h-12 rounded-full flex items-center justify-center"
+            style={{
+              background: '#150c34',
+              border: '1.5px solid rgba(167,139,250,.8)',
+              boxShadow: '0 0 18px rgba(124,92,246,.55)',
+            }}
+          >
+            {success ? (
+              <ShieldCheck className="w-5 h-5 text-emerald-400" />
+            ) : (
+              <Lock className="w-5 h-5 text-[#c4b5fd]" />
+            )}
+          </div>
 
-      <div className="w-full max-w-[270px] z-10" dir="ltr">
-        <div className="grid grid-cols-3 gap-4 place-items-center">
+          <p className="text-[15px] font-semibold text-white">أدخل رمز الدخول السريع</p>
+
+          <div className={`flex justify-center gap-5 mt-4 ${error ? 'animate-bounce' : ''}`}>
+            {[0, 1, 2, 3].map((idx) => {
+              const filled = idx < pin.length;
+              const isNext = idx === pin.length && !success && !error;
+              return (
+                <div
+                  key={idx}
+                  className={`w-6 h-6 rounded-full border-2 transition-all duration-200 ${
+                    success
+                      ? 'bg-emerald-400 border-emerald-300 shadow-[0_0_12px_#34d399]'
+                      : error
+                      ? 'bg-red-500 border-red-400 shadow-[0_0_12px_#ef4444]'
+                      : filled
+                      ? 'bg-[#7c5cff] border-[#c4b5fd] shadow-[0_0_16px_#7c5cff] scale-110'
+                      : isNext
+                      ? 'border-[#c4b5fd] shadow-[0_0_14px_rgba(167,139,250,.8)]'
+                      : 'border-[#6d4bd6]/60'
+                  }`}
+                />
+              );
+            })}
+          </div>
+
+          {error && <p className="text-xs text-red-400 pt-3">{error}</p>}
+        </div>
+
+        {/* لوحة الأرقام */}
+        <div className="w-full max-w-[330px] mt-6 grid grid-cols-3 gap-3" dir="ltr">
           {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((num) => (
-            <button
-              key={num}
-              onClick={() => pin.length < 4 && !success && setPin((p) => p + num)}
-              className="w-16 h-16 rounded-full bg-[#141625]/70 hover:bg-[#7c5cff]/20 active:scale-95 border border-[#7c5cff]/30 shadow-[0_0_15px_rgba(124,92,255,0.1)] text-xl font-medium text-white flex items-center justify-center transition-all backdrop-blur-md"
-            >
+            <button key={num} onClick={() => press(num)} className={KEY_CLASS} style={KEY_STYLE}>
               {num}
             </button>
           ))}
 
-          <div className="w-16 h-16" />
+          <div />
 
-          <button
-            onClick={() => pin.length < 4 && !success && setPin((p) => p + '0')}
-            className="w-16 h-16 rounded-full bg-[#141625]/70 hover:bg-[#7c5cff]/20 active:scale-95 border border-[#7c5cff]/30 shadow-[0_0_15px_rgba(124,92,255,0.1)] text-xl font-medium text-white flex items-center justify-center transition-all backdrop-blur-md"
-          >
+          <button onClick={() => press('0')} className={KEY_CLASS} style={KEY_STYLE}>
             0
           </button>
 
           <button
             onClick={() => !success && setPin((p) => p.slice(0, -1))}
             aria-label="حذف"
-            className="w-16 h-16 rounded-full text-slate-400 hover:text-white active:scale-95 flex items-center justify-center transition-all"
+            className={KEY_CLASS}
+            style={DELETE_STYLE}
           >
             <Delete className="w-6 h-6" />
           </button>
         </div>
-      </div>
 
-      <button
-        onClick={handleBiometricAuth}
-        className="mt-6 mb-4 z-10 flex items-center gap-2 text-xs text-slate-300 hover:text-[#a78bfa] py-2 px-4 rounded-full transition-colors"
-      >
-        <Fingerprint className="w-5 h-5 text-[#8b6eff]" />
-        <span>دخول بالبصمة</span>
-      </button>
+        {/* الدخول بالبصمة */}
+        <button
+          onClick={handleBiometricAuth}
+          dir="ltr"
+          className="w-full max-w-[330px] mt-5 h-[64px] rounded-full flex items-center px-3 active:scale-[.98] transition-transform"
+          style={{
+            border: '1.5px solid transparent',
+            background:
+              'linear-gradient(90deg, #150c36, #0b0826) padding-box, linear-gradient(90deg, #a855f7, #22d3ee) border-box',
+            boxShadow: '0 0 24px rgba(139,92,246,.3)',
+          }}
+        >
+          <span
+            className="w-12 h-12 rounded-full flex items-center justify-center shrink-0"
+            style={{
+              background: 'radial-gradient(circle, #4c1d95, #1a0f3d)',
+              boxShadow: '0 0 18px rgba(167,139,250,.6)',
+            }}
+          >
+            <Fingerprint className="w-6 h-6 text-[#d8c8ff]" />
+          </span>
+          <span className="w-px h-8 bg-white/15 mx-3" />
+          <span dir="rtl" className="flex-1 text-center text-[15px] font-semibold text-white">
+            دخول بالبصمة
+          </span>
+        </button>
+
+        <div className="flex items-center gap-3 mt-5 text-[12px] text-[#a78bfa]/80">
+          <span className="h-px w-16 bg-gradient-to-r from-transparent to-[#7c5cff]/60" />
+          <span>Mahdi Life OS &nbsp;v1.0</span>
+          <span className="h-px w-16 bg-gradient-to-l from-transparent to-[#7c5cff]/60" />
+        </div>
+      </div>
     </div>
   );
 }
