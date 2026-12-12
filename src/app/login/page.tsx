@@ -362,8 +362,10 @@ export default function LoginPage() {
             <Delete className="w-6 h-6" />
           </button>
         </div>
+        </>
+        )}
 
-        {/* الدخول بالبصمة */}
+        {pinVisible && bioState === 'yes' && (
         <button
           onClick={handleBiometricAuth}
           dir="ltr"
