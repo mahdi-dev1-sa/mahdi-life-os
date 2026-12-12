@@ -147,11 +147,12 @@ export default function LoginPage() {
         completeLogin();
       } catch (e) {
         const msg = String((e as { message?: string })?.message ?? e);
-        setError(
-          msg.includes('USE_BIOMETRIC')
-            ? 'صلاحية البصمة غير مضافة في هذه النسخة من التطبيق'
-            : 'تم إلغاء التحقق بالبصمة'
-        );
+        if (msg.includes('USE_BIOMETRIC')) {
+          setError('صلاحية البصمة غير مضافة في هذه النسخة من التطبيق');
+          setShowPin(true);
+        } else if (!/cancel|إلغاء/i.test(msg)) {
+          setError('تعذّر التحقق بالبصمة، جرّب مرة أخرى أو استخدم الرمز');
+        }
       }
       return;
     }
