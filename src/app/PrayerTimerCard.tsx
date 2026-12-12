@@ -211,6 +211,7 @@ export default function PrayerTimerCard({
                 ['clear', isAr ? '2) حذف المجدول القديم' : '2) Clear old'],
                 ['plain', isAr ? '3) اختبار بصوت عادي' : '3) Plain sound'],
                 ['adhan', isAr ? '4) اختبار بصوت الأذان' : '4) Adhan sound'],
+                ['service', isAr ? '5) أذان بالخدمة الصوتية' : '5) Adhan service'],
               ] as [TestKind, string][]
             ).map(([kind, text]) => (
               <button

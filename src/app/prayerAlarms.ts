@@ -25,6 +25,15 @@ const getPlugin = () =>
   (window as unknown as { Capacitor?: { Plugins?: { LocalNotifications?: Notifications } } }).Capacitor
     ?.Plugins?.LocalNotifications;
 
+// خدمة الأذان الصوتية الخاصة (موجودة في تطبيق الهاتف فقط): لا تقطعها قائمة الإشعارات
+interface AdhanNativeApi {
+  schedule: (options: { alarms: { id: number; at: number; title: string }[]; replace?: boolean }) => Promise<unknown>;
+  stop: () => Promise<unknown>;
+}
+
+const getNative = () =>
+  (window as unknown as { Capacitor?: { Plugins?: { AdhanNative?: AdhanNativeApi } } }).Capacitor?.Plugins?.AdhanNative;
+
 // يمنع تداخل جدولتين عند تغيير الإعدادات بسرعة
 let queue: Promise<boolean> = Promise.resolve(false);
 
@@ -35,7 +44,10 @@ async function run(enabled: boolean, settings: Settings, isAr: boolean) {
   const pending = await plugin.getPending();
   const old = pending.notifications.filter((n) => n.id >= BASE_ID && n.id < BASE_ID + 10000);
   if (old.length) await plugin.cancel({ notifications: old.map((n) => ({ id: n.id })) });
-  if (!enabled) return false;
+  if (!enabled) {
+    await getNative()?.schedule({ alarms: [] });
+    return false;
+  }
 
   const permission = await plugin.requestPermissions();
   if (permission.display !== 'granted') return false;
@@ -46,6 +58,8 @@ async function run(enabled: boolean, settings: Settings, isAr: boolean) {
   const coords = new Coordinates(27.0167, 1.0167);
   const now = Date.now();
   const notifications: unknown[] = [];
+  const native = getNative();
+  const nativeAlarms: { id: number; at: number; title: string }[] = [];
 
   for (let i = 0; i < DAYS; i++) {
     const day = new Date();
@@ -64,6 +78,10 @@ async function run(enabled: boolean, settings: Settings, isAr: boolean) {
 
       const add = (kind: number, at: number, channelId: string, title: string) => {
         if (at <= now) return;
+        if (kind === 0 && native) {
+          nativeAlarms.push({ id: dayId + index * 2, at, title });
+          return;
+        }
         notifications.push({
           id: dayId + index * 2 + kind,
           channelId,
@@ -78,6 +96,7 @@ async function run(enabled: boolean, settings: Settings, isAr: boolean) {
   }
 
   await plugin.schedule({ notifications });
+  if (native) await native.schedule({ alarms: nativeAlarms });
   return true;
 }
 
@@ -127,7 +146,7 @@ export function schedulePrayerAlarms(enabled: boolean, settings: Settings, isAr:
   return queue;
 }
 
-export type TestKind = 'check' | 'clear' | 'plain' | 'adhan';
+export type TestKind = 'check' | 'clear' | 'plain' | 'adhan' | 'service';
 
 // اختبار خطوة خطوة: تعيد نصاً يبيّن أين توقفت العملية إن فشلت
 export async function testNativeAlarm(kind: TestKind, isAr: boolean): Promise<string> {
@@ -157,6 +176,19 @@ export async function testNativeAlarm(kind: TestKind, isAr: boolean): Promise<st
       step = 'cancel';
       if (mine.length) await plugin.cancel({ notifications: mine.map((n) => ({ id: n.id })) });
       return isAr ? `تم حذف ${mine.length} إشعار مجدول` : `Cleared ${mine.length} pending notifications`;
+    }
+
+    if (kind === 'service') {
+      const native = getNative();
+      if (!native) return isAr ? 'الخدمة الصوتية غير موجودة في هذه النسخة' : 'Native adhan service missing';
+      step = 'native';
+      await native.schedule({
+        replace: false,
+        alarms: [
+          { id: BASE_ID + 9999, at: Date.now() + 60000, title: isAr ? 'اختبار الأذان بالخدمة' : 'Adhan service test' },
+        ],
+      });
+      return isAr ? 'تمت الجدولة بعد دقيقة. أغلق التطبيق وانتظر.' : 'Scheduled in 1 minute. Close the app and wait.';
     }
 
     step = 'channel';
