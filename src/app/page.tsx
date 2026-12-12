@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import FocusOrbit from './FocusOrbit';
+import FocusTimer from './FocusTimer';
 import DayHeader, { DayView } from './DayHeader';
 import TaskCards from './TaskCards';
 import { useRouter } from 'next/navigation';
@@ -210,8 +210,6 @@ export default function HomePage() {
   const [dayView, setDayView] = useState<DayView>('all');
   const [notes, setNotes] = useState<NoteItem[]>([]);
   const [newNoteText, setNewNoteText] = useState('');
-  const [focusSeconds, setFocusSeconds] = useState(25 * 60);
-  const [isTimerRunning, setIsTimerRunning] = useState(false);
   const [focusSessionsCount, setFocusSessionsCount] = useState(0);
 
   // نافذة تغيير رمز PIN
@@ -345,27 +343,6 @@ export default function HomePage() {
       }
     }
   }, [router]);
-
-  useEffect(() => {
-    if (!isTimerRunning) return;
-    // نحسب من ساعة الهاتف حتى لا يتأخر المؤقت في الخلفية
-    const end = Date.now() + focusSeconds * 1000;
-    const interval = setInterval(() => {
-      const left = Math.max(0, Math.round((end - Date.now()) / 1000));
-      if (left > 0) {
-        setFocusSeconds(left);
-        return;
-      }
-      clearInterval(interval);
-      setIsTimerRunning(false);
-      setFocusSeconds(25 * 60);
-      setFocusSessionsCount((count) => {
-        localStorage.setItem('lifeos_sessions', String(count + 1));
-        return count + 1;
-      });
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [isTimerRunning]);
 
   useEffect(() => {
     if (!authorized) return;
@@ -669,10 +646,6 @@ export default function HomePage() {
       : PRAYER_NAMES_EN[prayerInfo.nameAr] || prayerInfo.nameAr
     : '';
 
-  const timerMinutes = Math.floor(focusSeconds / 60)
-    .toString()
-    .padStart(2, '0');
-  const timerRemSeconds = (focusSeconds % 60).toString().padStart(2, '0');
   const completedTasksCount = tasks.filter((t) => t.completed).length;
 
   return (
@@ -930,18 +903,16 @@ export default function HomePage() {
             total={tasks.length}
           />
 
-          <FocusOrbit
-            seconds={focusSeconds}
-            totalSeconds={25 * 60}
-            running={isTimerRunning}
+          <FocusTimer
             sessions={focusSessionsCount}
             isAr={isAr}
             accentHex={accent.hex}
-            onToggle={() => setIsTimerRunning(!isTimerRunning)}
-            onReset={() => {
-              setIsTimerRunning(false);
-              setFocusSeconds(25 * 60);
-            }}
+            onComplete={() =>
+              setFocusSessionsCount((count) => {
+                localStorage.setItem('lifeos_sessions', String(count + 1));
+                return count + 1;
+              })
+            }
           />
 
           {dayView !== 'focus' && (

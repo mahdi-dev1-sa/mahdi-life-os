@@ -64,20 +64,28 @@ export default function FocusOrbit({ seconds, totalSeconds: total, running, sess
             cy="100"
             r={R}
             fill="none"
+            stroke="#a855f7"
+            strokeOpacity=".22"
+            strokeWidth="19"
+            strokeLinecap="round"
+            strokeDasharray={`${Math.max(CIRC * shown, 0.01)} ${CIRC}`}
+            transform="rotate(-90 100 100)"
+            style={{ transition: 'stroke-dasharray .9s linear' }}
+          />
+          <circle
+            cx="100"
+            cy="100"
+            r={R}
+            fill="none"
             stroke="url(#foArc)"
             strokeWidth="9"
             strokeLinecap="round"
             strokeDasharray={`${Math.max(CIRC * shown, 0.01)} ${CIRC}`}
             transform="rotate(-90 100 100)"
-            style={{ filter: 'drop-shadow(0 0 7px rgba(168,85,247,.8))', transition: 'stroke-dasharray .9s linear' }}
+            style={{ transition: 'stroke-dasharray .9s linear' }}
           />
-          <circle
-            cx={px}
-            cy={py}
-            r="10"
-            fill="url(#foDot)"
-            style={{ filter: 'drop-shadow(0 0 9px rgba(167,139,250,.95))', transition: 'cx .9s linear, cy .9s linear' }}
-          />
+          <circle cx={px} cy={py} r="18" fill="#a78bfa" fillOpacity=".3" style={{ transition: 'cx .9s linear, cy .9s linear' }} />
+          <circle cx={px} cy={py} r="10" fill="url(#foDot)" style={{ transition: 'cx .9s linear, cy .9s linear' }} />
         </svg>
 
         <div className="absolute inset-0 flex flex-col items-center justify-center">
