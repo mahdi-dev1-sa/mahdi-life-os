@@ -391,6 +391,7 @@ export default function LoginPage() {
             دخول بالبصمة
           </span>
         </button>
+        )}
 
         <div className="flex items-center gap-3 mt-5 text-[12px] text-[#a78bfa]/80">
           <span className="h-px w-16 bg-gradient-to-r from-transparent to-[#7c5cff]/60" />
