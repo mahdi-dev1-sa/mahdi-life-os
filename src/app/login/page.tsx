@@ -13,6 +13,17 @@ export default function LoginPage() {
   const [error, setError] = useState<string>('');
   const [success, setSuccess] = useState<boolean>(false);
   const [biometricSupported, setBiometricSupported] = useState<boolean>(false);
+  const [showIntro, setShowIntro] = useState<boolean>(true);
+
+  // الافتتاحية تظهر عند فتح التطبيق فقط، لا عند الضغط على زر القفل
+  useEffect(() => {
+    if (sessionStorage.getItem('lifeos_intro_seen') === 'true') setShowIntro(false);
+  }, []);
+
+  const finishIntro = () => {
+    sessionStorage.setItem('lifeos_intro_seen', 'true');
+    setShowIntro(false);
+  };
 
   useEffect(() => {
     if (
