@@ -253,7 +253,40 @@ export default function LoginPage() {
           <span className="h-px w-10 bg-gradient-to-l from-transparent to-[#7c5cff]" />
         </div>
 
-        {/* لوحة إدخال الرمز */}
+        {/* البصمة هي الواجهة الأساسية */}
+        {!pinVisible && bioState !== 'no' && (
+          <div className="w-full max-w-[330px] mt-10 flex flex-col items-center">
+            <button
+              onClick={handleBiometricAuth}
+              aria-label="دخول بالبصمة"
+              className="w-32 h-32 rounded-full flex items-center justify-center active:scale-95 transition-transform"
+              style={{
+                border: '1.5px solid transparent',
+                background:
+                  'radial-gradient(circle at 50% 35%, #5b2fd6 0%, #1a0f3d 72%) padding-box, linear-gradient(135deg, #a855f7, #22d3ee) border-box',
+                boxShadow: '0 0 44px rgba(139,92,246,.55), inset 0 0 26px rgba(167,139,250,.25)',
+              }}
+            >
+              <Fingerprint className="w-16 h-16 text-[#e9ddff]" />
+            </button>
+
+            <p className="mt-5 text-[18px] font-semibold text-white">دخول بالبصمة</p>
+            <p className="mt-1 text-xs text-slate-400">المس المستشعر لفتح التطبيق</p>
+
+            {error && <p className="text-xs text-red-400 pt-3 text-center">{error}</p>}
+
+            <button
+              onClick={() => setShowPin(true)}
+              className="mt-6 py-2 px-4 text-sm text-[#c4b5fd] underline underline-offset-4"
+            >
+              استخدم رمز الدخول
+            </button>
+          </div>
+        )}
+
+        {/* لوحة إدخال الرمز (خيار جانبي) */}
+        {pinVisible && (
+        <>
         <div
           className="relative w-full max-w-[330px] mt-9 rounded-[28px] px-5 pt-8 pb-5 text-center"
           style={{
