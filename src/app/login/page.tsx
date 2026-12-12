@@ -127,6 +127,7 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen bg-[#07080d] text-slate-100 flex flex-col items-center justify-between p-6 relative overflow-hidden">
+      {showIntro && <Intro onDone={finishIntro} />}
       <div className="absolute top-[5%] right-[-15%] w-72 h-72 bg-[#7c5cff]/20 rounded-full blur-[110px] pointer-events-none" />
       <div className="absolute bottom-[10%] left-[-15%] w-72 h-72 bg-purple-800/20 rounded-full blur-[110px] pointer-events-none" />
 
