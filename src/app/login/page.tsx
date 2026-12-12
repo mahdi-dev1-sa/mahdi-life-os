@@ -68,14 +68,27 @@ export default function LoginPage() {
   };
 
   useEffect(() => {
+    const bio = getNativeBio();
+    if (bio) {
+      bio
+        .isAvailable()
+        .then((r) => setBioState(r.available ? 'yes' : 'no'))
+        .catch(() => setBioState('no'));
+      return;
+    }
     if (
       typeof window !== 'undefined' &&
       window.PublicKeyCredential &&
       PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable
     ) {
-      PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(
-        (available) => setBiometricSupported(available)
-      );
+      PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()
+        .then((available) => {
+          setBiometricSupported(available);
+          setBioState(available ? 'yes' : 'no');
+        })
+        .catch(() => setBioState('no'));
+    } else {
+      setBioState('no');
     }
   }, []);
 
