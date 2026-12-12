@@ -8,6 +8,18 @@ import { HERO_IMAGE } from './heroImage';
 
 const DEFAULT_PIN = '2026';
 
+// إضافة البصمة الأصلية في تطبيق الهاتف (BiometricPlugin.java)
+interface NativeBiometric {
+  isAvailable: () => Promise<{ available: boolean; reason?: string }>;
+  authenticate: (opts: { title: string; subtitle?: string; cancel: string }) => Promise<void>;
+}
+
+const getNativeBio = (): NativeBiometric | null => {
+  if (typeof window === 'undefined') return null;
+  const cap = (window as unknown as { Capacitor?: { Plugins?: Record<string, unknown> } }).Capacitor;
+  return (cap?.Plugins?.BiometricNative as NativeBiometric | undefined) || null;
+};
+
 // خلفية فضائية بنفسجية: غيوم على الجانبين وأفق مضيء في الأسفل
 const BACKGROUND = [
   'radial-gradient(ellipse 70% 36% at 108% 30%, rgba(99,60,255,.5), transparent 70%)',
