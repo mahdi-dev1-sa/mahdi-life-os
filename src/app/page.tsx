@@ -955,6 +955,11 @@ export default function HomePage() {
               </button>
             </form>
 
+            <VoiceNotes
+              isAr={isAr}
+              onTranscript={(t) => setNewNoteText((prev) => (prev ? prev + ' ' : '') + t)}
+            />
+
             <div className="space-y-2">
               {notes.map((note) => (
                 <div
