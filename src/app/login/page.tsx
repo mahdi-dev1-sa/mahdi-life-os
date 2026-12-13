@@ -254,7 +254,7 @@ export default function LoginPage() {
         </div>
 
         {/* البصمة هي الواجهة الأساسية */}
-        {!pinVisible && bioState !== 'no' && (
+        {!pinVisible && (
           <div className="w-full max-w-[330px] mt-10 flex flex-col items-center">
             <button
               onClick={handleBiometricAuth}
