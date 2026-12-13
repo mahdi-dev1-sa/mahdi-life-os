@@ -57,6 +57,7 @@ import CalendarCard from './CalendarCard';
 import PrayerTimerCard from './PrayerTimerCard';
 import PrayerWheelEditor from './PrayerWheelEditor';
 import NoteReminder, { cancelNoteReminder } from './NoteReminder';
+import VoiceNotes from './VoiceNotes';
 import { schedulePrayerAlarms } from './prayerAlarms';
 import { useDaily } from './useDaily';
 
