@@ -11,7 +11,7 @@ interface Notifications {
 
 type Settings = Record<string, { adhanOffset: number; iqamahDelay: number }>;
 
-const DAYS = 3;
+const DAYS = 7;
 const BASE_ID = 1000000;
 const PRAYERS = [
   { key: Prayer.Fajr, ar: 'الفجر', en: 'Fajr' },
