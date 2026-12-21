@@ -19,6 +19,8 @@ import org.json.JSONObject;
 public class AdhanPlugin extends Plugin {
     private static final String PREFS = "adhan_native";
     private static final String KEY = "ids";
+    // نحفظ مواعيد المنبّهات لإعادة جدولتها بعد تشغيل الهاتف أو تحديث التطبيق
+    private static final String KEY_ALARMS = "alarms";
 
     static PendingIntent alarmIntent(Context ctx, int id, String title) {
         Intent i = new Intent(ctx, AdhanReceiver.class);
@@ -27,12 +29,38 @@ public class AdhanPlugin extends Plugin {
         return PendingIntent.getBroadcast(ctx, id, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    private JSONArray storedIds(Context ctx) {
+    private static PendingIntent showIntent(Context ctx) {
+        return PendingIntent.getActivity(
+            ctx, 0, new Intent(ctx, MainActivity.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private static JSONArray readArray(Context ctx, String key) {
         try {
-            return new JSONArray(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, "[]"));
+            return new JSONArray(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(key, "[]"));
         } catch (Exception e) {
             return new JSONArray();
         }
+    }
+
+    // يُستدعى بعد تشغيل الهاتف: يعيد تسجيل كل منبّه لم ينته وقته
+    static void rescheduleAll(Context ctx) {
+        AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+        JSONArray stored = readArray(ctx, KEY_ALARMS);
+        JSONArray keep = new JSONArray();
+        long now = System.currentTimeMillis();
+        PendingIntent show = showIntent(ctx);
+        for (int i = 0; i < stored.length(); i++) {
+            try {
+                JSONObject o = stored.getJSONObject(i);
+                long at = o.getLong("at");
+                if (at <= now) continue;
+                am.setAlarmClock(new AlarmManager.AlarmClockInfo(at, show), alarmIntent(ctx, o.getInt("id"), o.optString("title", "")));
+                keep.put(o);
+            } catch (Exception ignored) {
+                // تجاهل المنبّه التالف
+            }
+        }
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_ALARMS, keep.toString()).apply();
     }
 
     @PluginMethod
@@ -47,7 +75,7 @@ public class AdhanPlugin extends Plugin {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         try {
             JSONArray ids = new JSONArray();
-            JSONArray old = storedIds(ctx);
+            JSONArray old = readArray(ctx, KEY);
             for (int i = 0; i < old.length(); i++) {
                 if (replace) {
                     am.cancel(alarmIntent(ctx, old.getInt(i), ""));
@@ -55,8 +83,8 @@ public class AdhanPlugin extends Plugin {
                     ids.put(old.getInt(i));
                 }
             }
-            PendingIntent show = PendingIntent.getActivity(
-                ctx, 0, new Intent(ctx, MainActivity.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            JSONArray store = replace ? new JSONArray() : readArray(ctx, KEY_ALARMS);
+            PendingIntent show = showIntent(ctx);
             for (int i = 0; i < alarms.length(); i++) {
                 JSONObject a = alarms.getJSONObject(i);
                 int id = a.getInt("id");
@@ -64,8 +92,16 @@ public class AdhanPlugin extends Plugin {
                 String title = a.optString("title", "");
                 am.setAlarmClock(new AlarmManager.AlarmClockInfo(at, show), alarmIntent(ctx, id, title));
                 ids.put(id);
+                JSONObject s = new JSONObject();
+                s.put("id", id);
+                s.put("at", at);
+                s.put("title", title);
+                store.put(s);
             }
-            ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, ids.toString()).apply();
+            SharedPreferences.Editor ed = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit();
+            ed.putString(KEY, ids.toString());
+            ed.putString(KEY_ALARMS, store.toString());
+            ed.apply();
             call.resolve();
         } catch (Exception e) {
             call.reject(String.valueOf(e.getMessage()));
