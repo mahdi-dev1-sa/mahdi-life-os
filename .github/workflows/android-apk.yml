@@ -65,10 +65,8 @@ jobs:
 
       - name: Native adhan service
         run: |
-          cp android-native/*.java android/app/src/main/java/com/mahdidev/lifeos/
-          M=android/app/src/main/AndroidManifest.xml
-          sed -i 's#<application#<uses-permission android:name="android.permission.FOREGROUND_SERVICE"/><uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/><uses-permission android:name="android.permission.WAKE_LOCK"/><uses-permission android:name="android.permission.USE_BIOMETRIC"/><uses-permission android:name="android.permission.RECORD_AUDIO"/><uses-permission android:name=android.permission.MODIFY_AUDIO_SETTINGS"/><uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/><application# $M
-          sed -i 's#</application>#<receiver android:name=".AdhanReceiver" android:exported="false"/><service android:name=".AdhanService" android:exported="false" android:foregroundServiceType="mediaPlayback"/></application>#' $M          
+          bash android-native/setup.sh
+        lse"/><service android:name=".AdhanService" android:exported="false" android:foregroundServiceType="mediaPlayback"/></application>#' $M          
 
       - name: Build APK
         run: |
